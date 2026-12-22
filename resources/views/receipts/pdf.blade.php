@@ -202,9 +202,11 @@
         <tr>
             <td style="width: 48%;" class="info-card">
                 <div class="label">Resident (Tenant)</div>
-                <div class="value">{{ $payment->tenant->full_name }}</div>
-                <div class="sub-value">Phone: {{ $payment->tenant->whatsapp_number }}</div>
-                @if($payment->tenant->email)
+                <div class="value">{{ $payment->tenant?->full_name ?? $payment->tenant_name_snapshot ?? 'Former Resident' }}</div>
+                @if($payment->tenant?->whatsapp_number)
+                    <div class="sub-value">Phone: {{ $payment->tenant->whatsapp_number }}</div>
+                @endif
+                @if($payment->tenant?->email)
                     <div class="sub-value">Email: {{ $payment->tenant->email }}</div>
                 @endif
             </td>

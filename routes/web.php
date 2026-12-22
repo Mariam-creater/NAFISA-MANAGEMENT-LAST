@@ -31,6 +31,23 @@ Route::get('/cron/rent-reminders', function (\Illuminate\Http\Request $request, 
     ]);
 })->name('cron.rent-reminders')->middleware('throttle:10,1');
 
+// Secure HTTP Cron Endpoint for Daily Automated Gmail Backup (Render Free Plan friendly)
+Route::get('/cron/daily-backup', function (\Illuminate\Http\Request $request, \App\Services\BackupService $backupService) {
+    $expectedToken = config('hostel.cron_secret');
+    $providedToken = $request->query('token') ?: $request->header('X-Cron-Token');
+
+    if (empty($expectedToken) || empty($providedToken) || !hash_equals((string) $expectedToken, (string) $providedToken)) {
+        return response()->json(['error' => 'Unauthorized cron token.'], 403);
+    }
+
+    $result = $backupService->runDailyBackupIfDue();
+
+    return response()->json([
+        'status' => 'ok',
+        'result' => $result,
+    ]);
+})->name('cron.daily-backup')->middleware('throttle:5,1');
+
 // Public Signed PDF Receipt Download (accessible by tenant via WhatsApp link without login)
 Route::get('/receipts/public/{payment}/pdf', [PaymentController::class, 'publicDownloadReceipt'])
     ->name('receipts.pdf.public')

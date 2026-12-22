@@ -70,7 +70,7 @@
             <tr>
                 <td style="font-family: monospace; font-weight: bold; color: #0F172A;">{{ $p->receipt_serial_no }}</td>
                 <td>{{ \Carbon\Carbon::parse($p->payment_date)->format('d M Y') }}</td>
-                <td>{{ $p->tenant->full_name }}</td>
+                <td>{{ $p->tenant?->full_name ?? $p->tenant_name_snapshot ?? 'Former Resident' }}</td>
                 <td>{{ $p->room ? $p->room->block->name . ' - ' . $p->room->room_number : 'N/A' }}</td>
                 <td style="text-transform: uppercase;">{{ str_replace('_', ' ', $p->payment_method) }}</td>
                 <td style="text-align: right; font-weight: bold; color: #DB2777; font-family: monospace;">{{ number_format($p->amount_received) }} UGX</td>

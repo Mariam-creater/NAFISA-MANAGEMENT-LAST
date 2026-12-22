@@ -58,10 +58,14 @@ class BackupService
             $dbSize = File::size($sqlitePath);
         } elseif (in_array($driver, ['mysql', 'mariadb'], true)) {
             $dbName = DB::getDatabaseName();
-            $tables = DB::select('SHOW TABLES');
+            $priorityTables = ['users', 'blocks', 'rooms', 'tenants', 'payments', 'notification_logs'];
+            $allTables = array_map(fn ($obj) => array_values((array) $obj)[0], DB::select('SHOW TABLES'));
+            $orderedTables = array_values(array_unique(array_merge(
+                array_intersect($priorityTables, $allTables),
+                $allTables
+            )));
             $dump = [];
-            foreach ($tables as $tableObj) {
-                $tableName = array_values((array) $tableObj)[0];
+            foreach ($orderedTables as $tableName) {
                 $dump[$tableName] = DB::table($tableName)->get()->toArray();
             }
             $jsonDump = json_encode($dump, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
@@ -126,6 +130,7 @@ class BackupService
         // 5. Update Cache for instantaneous UI reactivity across all sessions
         Cache::forever('last_backup_formatted', date('M d, Y H:i'));
         Cache::forever('last_backup_at', now()->toIso8601String());
+        Cache::put('daily_backup_sent_' . date('Y-m-d'), true, now()->endOfDay());
 
         return [
             'success' => true,
@@ -136,6 +141,40 @@ class BackupService
             'email_sent' => $emailSent,
             'timestamp' => $timestamp,
         ];
+    }
+
+    /**
+     * Run daily automated Gmail backup at most once per calendar day (prevents duplicate emails).
+     */
+    public function runDailyBackupIfDue(): array
+    {
+        $cacheKey = 'daily_backup_sent_' . date('Y-m-d');
+        if (Cache::has($cacheKey)) {
+            return [
+                'skipped' => true,
+                'reason' => 'Daily backup already sent today (' . date('Y-m-d') . ').',
+            ];
+        }
+
+        // Claim the daily lock before sending to avoid concurrent duplicate emails
+        if (!Cache::add($cacheKey . '_lock', true, now()->addMinutes(15))) {
+            return [
+                'skipped' => true,
+                'reason' => 'Daily backup already in progress.',
+            ];
+        }
+
+        try {
+            return $this->createAndEmailBackup();
+        } catch (\Throwable $e) {
+            Log::error('Automated daily backup failed: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'error' => $e->getMessage(),
+            ];
+        } finally {
+            Cache::forget($cacheKey . '_lock');
+        }
     }
 
     /**

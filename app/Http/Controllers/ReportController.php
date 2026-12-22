@@ -104,7 +104,7 @@ class ReportController extends Controller
                 fputcsv($handle, [
                     $p->receipt_serial_no,
                     $p->payment_date->format('Y-m-d'),
-                    $p->tenant->full_name,
+                    $p->tenant?->full_name ?? $p->tenant_name_snapshot ?? 'Former Resident',
                     $p->room ? $p->room->block->name : 'N/A',
                     $p->room ? $p->room->room_number : 'N/A',
                     strtoupper(str_replace('_', ' ', $p->payment_method)),

@@ -6,6 +6,7 @@ use App\Models\Room;
 use App\Models\Tenant;
 use App\Models\Payment;
 use App\Models\Block;
+use App\Services\BackupService;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request, NotificationService $notificationService): Response
+    public function index(Request $request, NotificationService $notificationService, BackupService $backupService): Response
     {
         // Render Free Plan fallback: automatically run 3-day rent reminders once per day when Dashboard is opened
         try {
@@ -26,6 +27,13 @@ class DashboardController extends Controller
             }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Dashboard daily rent reminder check skipped: ' . $e->getMessage());
+        }
+
+        // Render Free Plan fallback: trigger daily Gmail backup once per day (deduplicated)
+        try {
+            $backupService->runDailyBackupIfDue();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Dashboard daily backup check skipped: ' . $e->getMessage());
         }
 
         $now = Carbon::now();

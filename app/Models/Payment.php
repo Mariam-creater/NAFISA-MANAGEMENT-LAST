@@ -14,6 +14,7 @@ class Payment extends Model
 
     protected $fillable = [
         'tenant_id',
+        'tenant_name_snapshot',
         'room_id',
         'receipt_serial_no',
         'amount_received',
@@ -51,6 +52,11 @@ class Payment extends Model
     protected static function booted(): void
     {
         static::saving(function (Payment $payment) {
+            if (empty($payment->tenant_name_snapshot) && $payment->tenant_id) {
+                $payment->tenant_name_snapshot = Tenant::withTrashed()
+                    ->where('id', $payment->tenant_id)
+                    ->value('full_name');
+            }
             if ($payment->total_due !== null && $payment->amount_received !== null) {
                 $payment->balance_remaining = max(0, (int) ($payment->total_due - $payment->amount_received));
                 if ($payment->amount_received >= $payment->total_due) {

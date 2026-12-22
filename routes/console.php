@@ -8,8 +8,8 @@ Schedule::command('tenants:send-rent-reminders')
     ->withoutOverlapping()
     ->runInBackground();
 
-// Schedule weekly Cloud-ZIP backup to Gmail on Friday at 21:00
+// Schedule daily Cloud-ZIP backup to Gmail (Fatumaalibarakadobo@gmail.com) at 21:00
 Schedule::command('backup:email')
-    ->weeklyOn(5, '21:00')
+    ->dailyAt('21:00')
     ->withoutOverlapping()
     ->runInBackground();
