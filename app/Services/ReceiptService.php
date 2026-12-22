@@ -36,9 +36,9 @@ class ReceiptService
     }
 
     /**
-     * Generate PDF and save to disk
+     * Render PDF binary directly in memory (always works regardless of disk persistence)
      */
-    public function generateAndSavePdf(Payment $payment): string
+    public function renderPdfBinary(Payment $payment): string
     {
         $payment->loadMissing(['tenant', 'room.block']);
 
@@ -46,13 +46,23 @@ class ReceiptService
             'payment' => $payment,
         ])->setPaper('a4', 'portrait');
 
+        return $pdf->output();
+    }
+
+    /**
+     * Generate PDF and save to disk
+     */
+    public function generateAndSavePdf(Payment $payment): string
+    {
+        $binary = $this->renderPdfBinary($payment);
+
         $year = date('Y', strtotime($payment->payment_date));
         $dir = "receipts/{$year}";
-        $filename = "{$payment->receipt_serial_no}.pdf";
+        $filename = "Cyclemat_Receipt_{$payment->receipt_serial_no}.pdf";
         $relativePath = "{$dir}/{$filename}";
 
         Storage::disk('public')->makeDirectory($dir);
-        Storage::disk('public')->put($relativePath, $pdf->output());
+        Storage::disk('public')->put($relativePath, $binary);
 
         $payment->update(['pdf_path' => $relativePath]);
 
@@ -60,15 +70,10 @@ class ReceiptService
     }
 
     /**
-     * Get binary PDF stream for download or browser view
+     * Get binary PDF stream for download or browser view (always generates fresh in memory if needed)
      */
     public function getPdfBinary(Payment $payment): string
     {
-        if ($payment->pdf_path && Storage::disk('public')->exists($payment->pdf_path)) {
-            return Storage::disk('public')->get($payment->pdf_path);
-        }
-
-        $this->generateAndSavePdf($payment);
-        return Storage::disk('public')->get($payment->pdf_path);
+        return $this->renderPdfBinary($payment);
     }
 }

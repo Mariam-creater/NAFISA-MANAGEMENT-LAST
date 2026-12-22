@@ -202,15 +202,30 @@ class PaymentController extends Controller
     }
 
     /**
-     * Download or view PDF receipt directly
+     * Download or view PDF receipt directly (authenticated admin)
      */
     public function downloadReceipt(Payment $payment, ReceiptService $receiptService)
     {
         $binary = $receiptService->getPdfBinary($payment);
+        $filename = "Cyclemat_Receipt_{$payment->receipt_serial_no}.pdf";
 
         return response($binary, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="' . $payment->receipt_serial_no . '.pdf"',
+            'Content-Disposition' => 'inline; filename="' . $filename . '"',
+        ]);
+    }
+
+    /**
+     * Public signed PDF receipt download for tenants (no login required, HMAC-signed URL)
+     */
+    public function publicDownloadReceipt(Payment $payment, ReceiptService $receiptService)
+    {
+        $binary = $receiptService->renderPdfBinary($payment);
+        $filename = "Cyclemat_Receipt_{$payment->receipt_serial_no}.pdf";
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . $filename . '"',
         ]);
     }
 

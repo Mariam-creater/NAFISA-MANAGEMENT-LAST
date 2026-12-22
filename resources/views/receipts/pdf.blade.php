@@ -338,6 +338,24 @@
         </tr>
     </table>
 
+    <!-- Signature & Official Stamp Area -->
+    <table style="width: 100%; margin-top: 28px; border-collapse: collapse;">
+        <tr>
+            <td style="width: 50%; vertical-align: bottom; padding-right: 20px;">
+                <div style="border-top: 1px solid #94A3B8; width: 200px; padding-top: 6px; font-size: 11px; color: #475569;">
+                    <strong>Fatuma — Hostel Administration</strong><br>
+                    <span style="font-size: 10px; color: #94A3B8;">Authorized Signature</span>
+                </div>
+            </td>
+            <td style="width: 50%; text-align: right; vertical-align: bottom;">
+                <div style="display: inline-block; border: 2px solid #F472B6; border-radius: 8px; padding: 8px 16px; text-align: center; background-color: #FFF5F8;">
+                    <div style="font-size: 11px; font-weight: 800; color: #DB2777; letter-spacing: 1px;">CYCLEMAT HOSTEL</div>
+                    <div style="font-size: 9px; font-weight: 700; color: #64748B; text-transform: uppercase; margin-top: 2px;">Official Paid Stamp &bull; Makerere Kikoni</div>
+                </div>
+            </td>
+        </tr>
+    </table>
+
     <!-- Clean, Simple Footer -->
     <div class="footer">
         Cyclemat Hostel | Makerere Kikoni | Tel: Fatuma 0774067242 / 0702368032 | Fatumaalibarakadobo@gmail.com<br>

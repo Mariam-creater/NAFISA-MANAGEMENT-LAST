@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 
 class NotificationService
 {
@@ -59,6 +60,14 @@ class NotificationService
     }
 
     /**
+     * Build the public signed PDF download URL for a payment receipt (no login required).
+     */
+    public function buildSignedPdfUrl(Payment $payment): string
+    {
+        return URL::signedRoute('receipts.pdf.public', ['payment' => $payment->id]);
+    }
+
+    /**
      * Build the complete formatted Cyclemat Hostel receipt text for WhatsApp.
      */
     public function buildReceiptWhatsAppText(Payment $payment): string
@@ -68,7 +77,7 @@ class NotificationService
         $roomDesc = $payment->room
             ? "{$payment->room->block?->name} - Room {$payment->room->room_number}"
             : 'Assigned Unit';
-        $receiptUrl = url("/payments/{$payment->id}/receipt");
+        $receiptUrl = $this->buildSignedPdfUrl($payment);
         $billingMonth = $payment->billing_month_label ?? Carbon::parse($payment->payment_date)->format('F Y');
         $datePaid = Carbon::parse($payment->payment_date)->format('d M Y');
         $balanceStr = number_format($payment->balance_remaining) . ' UGX';
@@ -100,7 +109,8 @@ class NotificationService
         }
 
         $lines[] = "";
-        $lines[] = "View / Download PDF Receipt: {$receiptUrl}";
+        $lines[] = "Download Official PDF Receipt:";
+        $lines[] = $receiptUrl;
         $lines[] = "";
         $lines[] = "Cyclemat Hostel | Makerere Kikoni | Tel: Fatuma 0774067242 / 0702368032 | Fatumaalibarakadobo@gmail.com";
 
@@ -123,9 +133,9 @@ class NotificationService
     }
 
     /**
-     * Send a WhatsApp message via configured API (Meta WhatsApp Cloud API or UltraMsg/Generic HTTP API).
+     * Send a WhatsApp PDF document (or text fallback) via configured API (Meta Cloud API or UltraMsg/Generic HTTP API).
      */
-    protected function sendViaWhatsAppApi(string $normalizedPhone, string $message): array
+    protected function sendViaWhatsAppApi(string $normalizedPhone, string $message, ?string $pdfUrl = null, ?string $pdfFilename = null): array
     {
         $token = config('services.whatsapp.api_token');
         $apiUrl = config('services.whatsapp.api_url');
@@ -134,14 +144,27 @@ class NotificationService
         // Meta WhatsApp Cloud API mode
         if (!empty($phoneNumberId) && (empty($apiUrl) || str_contains($apiUrl, 'graph.facebook.com'))) {
             $endpoint = $apiUrl ?: "https://graph.facebook.com/v20.0/{$phoneNumberId}/messages";
-            $response = Http::withToken($token)
-                ->timeout(10)
-                ->post($endpoint, [
+            $payload = $pdfUrl
+                ? [
+                    'messaging_product' => 'whatsapp',
+                    'to' => $normalizedPhone,
+                    'type' => 'document',
+                    'document' => [
+                        'link' => $pdfUrl,
+                        'filename' => $pdfFilename ?: 'Cyclemat_Receipt.pdf',
+                        'caption' => $message,
+                    ],
+                ]
+                : [
                     'messaging_product' => 'whatsapp',
                     'to' => $normalizedPhone,
                     'type' => 'text',
                     'text' => ['body' => $message],
-                ]);
+                ];
+
+            $response = Http::withToken($token)
+                ->timeout(10)
+                ->post($endpoint, $payload);
 
             if ($response->successful()) {
                 return ['sent' => true, 'provider' => 'meta_cloud_api'];
@@ -150,14 +173,25 @@ class NotificationService
             throw new \RuntimeException("WhatsApp Cloud API error ({$response->status()}): " . $response->body());
         }
 
-        // Generic / UltraMsg-compatible HTTP API mode
-        $response = Http::timeout(10)
-            ->withHeaders(['Authorization' => "Bearer {$token}"])
-            ->post($apiUrl, [
+        // Generic / UltraMsg-compatible HTTP API mode (document if pdfUrl provided)
+        $payload = $pdfUrl
+            ? [
+                'token' => $token,
+                'to' => "+{$normalizedPhone}",
+                'document' => $pdfUrl,
+                'filename' => $pdfFilename ?: 'Cyclemat_Receipt.pdf',
+                'caption' => $message,
+                'body' => $message,
+            ]
+            : [
                 'token' => $token,
                 'to' => "+{$normalizedPhone}",
                 'body' => $message,
-            ]);
+            ];
+
+        $response = Http::timeout(10)
+            ->withHeaders(['Authorization' => "Bearer {$token}"])
+            ->post($apiUrl, $payload);
 
         if ($response->successful()) {
             return ['sent' => true, 'provider' => 'custom_whatsapp_api'];
@@ -217,10 +251,13 @@ class NotificationService
 
             if ($normalizedPhone && $this->hasWhatsAppApiConfigured()) {
                 try {
-                    $apiResult = $this->sendViaWhatsAppApi($normalizedPhone, $waText);
+                    $signedPdfUrl = $this->buildSignedPdfUrl($payment);
+                    $pdfFilename = "Cyclemat_Receipt_{$payment->receipt_serial_no}.pdf";
+                    $apiResult = $this->sendViaWhatsAppApi($normalizedPhone, $waText, $signedPdfUrl, $pdfFilename);
                     $this->logDispatch($tenant->id, 'payment_receipt', 'whatsapp', 'sent', $normalizedPhone, [
                         'payment_id' => $payment->id,
                         'serial' => $payment->receipt_serial_no,
+                        'pdf_url' => $signedPdfUrl,
                         'mode' => $apiResult['provider'],
                     ]);
                     $results['whatsapp'] = true;

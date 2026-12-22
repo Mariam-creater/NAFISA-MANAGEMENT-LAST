@@ -35,14 +35,13 @@ class PaymentReceiptMail extends Mailable
 
     public function attachments(): array
     {
-        $attachments = [];
+        $filename = "Cyclemat_Receipt_{$this->payment->receipt_serial_no}.pdf";
 
-        if ($this->payment->pdf_path && Storage::disk('public')->exists($this->payment->pdf_path)) {
-            $attachments[] = Attachment::fromStorageDisk('public', $this->payment->pdf_path)
-                ->as("{$this->payment->receipt_serial_no}.pdf")
-                ->withMime('application/pdf');
-        }
-
-        return $attachments;
+        return [
+            Attachment::fromData(
+                fn () => app(\App\Services\ReceiptService::class)->renderPdfBinary($this->payment),
+                $filename
+            )->withMime('application/pdf'),
+        ];
     }
 }

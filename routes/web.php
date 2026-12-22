@@ -31,6 +31,11 @@ Route::get('/cron/rent-reminders', function (\Illuminate\Http\Request $request, 
     ]);
 })->name('cron.rent-reminders');
 
+// Public Signed PDF Receipt Download (accessible by tenant via WhatsApp link without login)
+Route::get('/receipts/public/{payment}/pdf', [PaymentController::class, 'publicDownloadReceipt'])
+    ->name('receipts.pdf.public')
+    ->middleware('signed');
+
 // Protected Routes (require auth)
 Route::middleware('auth')->group(function () {
 
