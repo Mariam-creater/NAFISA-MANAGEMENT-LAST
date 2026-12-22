@@ -18,6 +18,14 @@
 
         <!-- Form Body -->
         <form @submit.prevent="submitPayment" novalidate class="p-6 overflow-y-auto space-y-4 text-xs">
+          <!-- General Validation Error Summary -->
+          <div v-if="Object.keys(errors).length > 0" class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs space-y-1">
+            <div class="font-bold">Please fix the following:</div>
+            <ul class="list-disc list-inside">
+              <li v-for="(msg, key) in errors" :key="key">{{ msg }}</li>
+            </ul>
+          </div>
+
           <!-- 1. Select Resident -->
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Select Resident *</label>
@@ -535,6 +543,7 @@
 import { ref, computed, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { Loader2 } from 'lucide-vue-next';
+import { toast } from 'vue-sonner';
 
 const props = defineProps({
   show: Boolean,
@@ -627,6 +636,7 @@ watch(
   () => props.show,
   (newVal) => {
     if (newVal) {
+      errors.value = {};
       issuedReceipt.value = null;
       if (props.preselectedTenantId) {
         form.value.tenant_id = props.preselectedTenantId;
@@ -714,22 +724,37 @@ function submitPayment() {
   }
 
   submitting.value = true;
-  router.post('/payments', form.value, {
+
+  const payload = {
+    ...form.value,
+    base_rent_charged: Math.round(Number(form.value.base_rent_charged || 0)),
+    tax_amount: Math.round(Number(form.value.tax_amount || 0)),
+    amount_received: Math.round(Number(form.value.amount_received || 0)),
+    billing_month: form.value.billing_month || (form.value.payment_date ? form.value.payment_date.slice(0, 7) : new Date().toISOString().slice(0, 7)),
+    notes: form.value.notes ? String(form.value.notes).trim() : null,
+  };
+
+  router.post('/payments', payload, {
+    preserveScroll: true,
     onSuccess: (page) => {
       const newPay = page.props.flash?.newPayment;
       if (newPay) {
         issuedReceipt.value = newPay;
-        window.open(`/payments/${newPay.id}/receipt`, '_blank');
+        toast.success('Payment Recorded & Receipt Ready');
         const waUrl = newPay.whatsapp_receipt_url || newPay.delivery_status?.whatsapp_url;
         if (autoOpenWhatsApp.value && waUrl && newPay.delivery_status?.whatsapp_mode !== 'api') {
           window.open(waUrl, '_blank', 'noopener,noreferrer');
         }
       } else {
+        toast.success('Payment Recorded');
         emit('close');
       }
     },
     onError: (errs) => {
-      errors.value = errs || {};
+      errors.value = errs || { general: 'Failed to record payment. Please check the form fields.' };
+      toast.error('Could not record payment', {
+        description: Object.values(errors.value)[0] || 'Please check the form fields.',
+      });
     },
     onFinish: () => {
       submitting.value = false;

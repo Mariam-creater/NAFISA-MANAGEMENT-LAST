@@ -17,7 +17,7 @@
             <div class="title">CYCLEMAT HOSTEL</div>
             <div style="font-size: 12px; color: #DB2777; font-weight: 600;">Payment Acknowledgment &amp; Receipt</div>
         </div>
-        <p>Dear <strong>{{ $payment->tenant->full_name }}</strong>,</p>
+        <p>Dear <strong>{{ $payment->tenant?->full_name ?? $payment->tenant_name_snapshot ?? 'Resident' }}</strong>,</p>
         <p>Thank you for your payment. We have successfully processed your rent settlement for <strong>{{ $payment->room ? $payment->room->block->name . ' - Room ' . $payment->room->room_number : 'your unit' }}</strong>.</p>
         
         <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
