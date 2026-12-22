@@ -7,7 +7,7 @@
           <h3 class="text-base font-extrabold text-slate-900 tracking-tight">
             {{ isEditing ? 'Edit Tenant Profile' : 'Register New Resident' }}
           </h3>
-          <p class="text-xs text-slate-500">Nafisa Hostel Tenancy Onboarding</p>
+          <p class="text-xs text-slate-500">Cyclemat Hostel &bull; Makerere Kikoni Tenancy Onboarding</p>
         </div>
         <button
           type="button"
@@ -101,16 +101,41 @@
         <div class="pt-2 border-t border-pink-100">
           <h4 class="font-bold text-pink-700 uppercase tracking-wider text-[11px] mb-3">2. Room Allocation &amp; Lease Dates</h4>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="sm:col-span-2">
-              <label class="block font-semibold text-slate-700 mb-1">Select Available Unit *</label>
+            <div class="sm:col-span-2 space-y-2">
+              <label class="block font-semibold text-slate-700">Room Unit (Select Vacant Room or Type Room Number) *</label>
+              <!-- Adjustable Room Input: Free-type OR Pick from Vacant List -->
+              <div class="relative">
+                <input
+                  v-model="roomInput"
+                  list="vacant-rooms-datalist"
+                  @input="handleRoomInputChange"
+                  type="text"
+                  placeholder="Select from vacant rooms or type a room number (e.g. 101, 204)..."
+                  :class="[
+                    form.errors.room_id || form.errors.room_number ? 'border-red-400 bg-red-50/20 ring-1 ring-red-300' : 'border-pink-100 focus:border-pink-300 focus:ring-2 focus:ring-pink-200/50',
+                    'w-full px-3.5 py-2.5 rounded-xl border outline-none bg-white transition-all font-mono'
+                  ]"
+                />
+                <datalist id="vacant-rooms-datalist">
+                  <option
+                    v-if="isEditing && props.tenant?.room && !vacantRooms?.some(r => r.id === props.tenant.room.id)"
+                    :value="formatRoomOptionLabel(props.tenant.room)"
+                  />
+                  <option
+                    v-for="room in vacantRooms"
+                    :key="room.id"
+                    :value="formatRoomOptionLabel(room)"
+                  />
+                </datalist>
+              </div>
+
+              <!-- Quick-pick dropdown for convenience -->
               <select
                 v-model="form.room_id"
-                :class="[
-                  form.errors.room_id ? 'border-red-400 bg-red-50/20 ring-1 ring-red-300' : 'border-pink-100 focus:border-pink-300 focus:ring-2 focus:ring-pink-200/50',
-                  'w-full px-3.5 py-2.5 rounded-xl border outline-none bg-white transition-all font-mono'
-                ]"
+                @change="handleRoomSelectChange"
+                class="w-full px-3.5 py-2 rounded-xl border border-pink-100 focus:border-pink-300 outline-none bg-pink-50/30 text-[11px] font-mono text-slate-700"
               >
-                <option value="" disabled>-- Select a vacant unit --</option>
+                <option value="">-- Or pick directly from vacant rooms ({{ vacantRooms?.length || 0 }} available) --</option>
                 <option
                   v-if="isEditing && props.tenant?.room && !vacantRooms?.some(r => r.id === props.tenant.room.id)"
                   :value="props.tenant.room.id"
@@ -125,8 +150,16 @@
                   {{ room.block?.name || 'Block' }} &bull; Floor {{ room.floor_number }} &bull; Room {{ room.room_number }} ({{ Number(room.effective_price || 0).toLocaleString() }} UGX/mo)
                 </option>
               </select>
-              <p v-if="form.errors.room_id" class="mt-1 text-[11px] font-semibold text-rose-600">{{ form.errors.room_id }}</p>
-              <p v-else-if="!isEditing && (!vacantRooms || vacantRooms.length === 0)" class="text-[11px] text-rose-500 mt-1">No vacant rooms currently available!</p>
+
+              <p v-if="form.errors.room_id || form.errors.room_number" class="text-[11px] font-semibold text-rose-600">
+                {{ form.errors.room_id || form.errors.room_number }}
+              </p>
+              <p v-else-if="form.room_id" class="text-[11px] text-emerald-600 font-medium">
+                &check; Linked to registered room.
+              </p>
+              <p v-else-if="form.room_number" class="text-[11px] text-pink-600 font-medium">
+                &plus; Custom room number "{{ form.room_number }}" will be automatically linked or created.
+              </p>
             </div>
             <div>
               <label class="block font-semibold text-slate-700 mb-1">Check-In Date *</label>
@@ -304,12 +337,60 @@ const form = useForm({
   emergency_phone: '',
   emergency_relationship: '',
   room_id: '',
+  room_number: '',
   check_in_date: new Date().toISOString().split('T')[0],
   rent_due_date: '',
   avatar: null,
   id_document: null,
   status: 'active',
 });
+
+const roomInput = ref('');
+
+function formatRoomOptionLabel(room) {
+  if (!room) return '';
+  return `${room.block?.name || 'Block'} - Room ${room.room_number} (Floor ${room.floor_number})`;
+}
+
+function getAllSelectableRooms() {
+  const list = [...(props.vacantRooms || [])];
+  if (isEditing.value && props.tenant?.room && !list.some(r => r.id === props.tenant.room.id)) {
+    list.unshift(props.tenant.room);
+  }
+  return list;
+}
+
+function handleRoomInputChange() {
+  const val = (roomInput.value || '').trim();
+  if (!val) {
+    form.room_id = '';
+    form.room_number = '';
+    return;
+  }
+  const allRooms = getAllSelectableRooms();
+  const exactMatch = allRooms.find(
+    r => formatRoomOptionLabel(r).toLowerCase() === val.toLowerCase() || String(r.room_number).toLowerCase() === val.toLowerCase()
+  );
+  if (exactMatch) {
+    form.room_id = exactMatch.id;
+    form.room_number = exactMatch.room_number;
+  } else {
+    form.room_id = '';
+    form.room_number = val;
+  }
+}
+
+function handleRoomSelectChange() {
+  if (!form.room_id) {
+    return;
+  }
+  const allRooms = getAllSelectableRooms();
+  const matched = allRooms.find(r => String(r.id) === String(form.room_id));
+  if (matched) {
+    roomInput.value = formatRoomOptionLabel(matched);
+    form.room_number = matched.room_number;
+  }
+}
 
 const avatarPreview = ref(null);
 const idDocumentPreview = ref(null);
@@ -343,6 +424,8 @@ watch(
       form.emergency_phone = newVal.emergency_phone || '';
       form.emergency_relationship = newVal.emergency_relationship || '';
       form.room_id = newVal.room_id ?? '';
+      form.room_number = newVal.room?.room_number || '';
+      roomInput.value = newVal.room ? formatRoomOptionLabel(newVal.room) : '';
       form.check_in_date = newVal.check_in_date ? new Date(newVal.check_in_date).toISOString().split('T')[0] : '';
       form.rent_due_date = newVal.rent_due_date ? new Date(newVal.rent_due_date).toISOString().split('T')[0] : '';
       form.status = newVal.status ?? 'active';
@@ -368,6 +451,8 @@ watch(
       form.emergency_phone = '';
       form.emergency_relationship = '';
       form.room_id = props.vacantRooms?.[0]?.id ?? '';
+      form.room_number = props.vacantRooms?.[0]?.room_number ?? '';
+      roomInput.value = props.vacantRooms?.[0] ? formatRoomOptionLabel(props.vacantRooms[0]) : '';
       form.check_in_date = today;
       form.rent_due_date = nextDue.toISOString().split('T')[0];
       form.status = 'active';

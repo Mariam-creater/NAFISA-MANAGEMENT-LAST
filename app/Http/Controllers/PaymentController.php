@@ -23,6 +23,7 @@ class PaymentController extends Controller
     {
         $search = $request->input('search');
         $method = $request->input('method');
+        $billingMonth = $request->input('billing_month');
         $startDate = $request->input('start_date');
         $endDate = $request->input('end_date');
 
@@ -39,15 +40,26 @@ class PaymentController extends Controller
             $query->where('payment_method', $method);
         }
 
+        if ($billingMonth && preg_match('/^\d{4}-\d{2}$/', $billingMonth)) {
+            $monthStart = Carbon::createFromFormat('Y-m', $billingMonth)->startOfMonth()->toDateString();
+            $monthEnd = Carbon::createFromFormat('Y-m', $billingMonth)->endOfMonth()->toDateString();
+            $query->where(function ($q) use ($billingMonth, $monthStart, $monthEnd) {
+                $q->where('billing_month', $billingMonth)
+                  ->orWhere(function ($q2) use ($monthStart, $monthEnd) {
+                      $q2->whereNull('billing_month')
+                         ->whereBetween('payment_date', [$monthStart, $monthEnd]);
+                  });
+            });
+        }
+
         if ($startDate && $endDate) {
             $query->whereBetween('payment_date', [$startDate, $endDate]);
         }
 
         $payments = $query->paginate(15)->withQueryString();
 
-        // Active tenants with occupied rooms for intake modal, including previous balance
+        // All registered (non-deleted) tenants for intake modal, including previous balance
         $activeTenants = Tenant::with(['room.block', 'payments' => fn($p) => $p->take(5)])
-            ->where('status', 'active')
             ->orderBy('full_name')
             ->get();
 
@@ -57,6 +69,7 @@ class PaymentController extends Controller
             'filters' => [
                 'search' => $search,
                 'method' => $method,
+                'billing_month' => $billingMonth,
                 'start_date' => $startDate,
                 'end_date' => $endDate,
             ],
@@ -76,6 +89,7 @@ class PaymentController extends Controller
             'include_previous_balance' => 'nullable|boolean',
             'payment_method' => 'required|in:cash,bank_transfer,mobile_money',
             'payment_date' => 'required|date',
+            'billing_month' => 'nullable|string|max:20',
             'advance_due_date' => 'nullable|boolean',
             'notes' => 'nullable|string|max:1000',
             'dispatch_channels' => 'nullable|array', // ['email', 'whatsapp', 'sms']
@@ -104,6 +118,10 @@ class PaymentController extends Controller
                 $paymentStatus = 'overpaid';
             }
 
+            $billingMonth = !empty($validated['billing_month'])
+                ? $validated['billing_month']
+                : Carbon::parse($validated['payment_date'])->format('Y-m');
+
             $pay = Payment::create([
                 'tenant_id' => $tenant->id,
                 'room_id' => $tenant->room_id,
@@ -116,7 +134,8 @@ class PaymentController extends Controller
                 'payment_status' => $paymentStatus,
                 'payment_method' => $validated['payment_method'],
                 'payment_date' => $validated['payment_date'],
-                'notes' => $validated['notes'] ?? null,
+                'billing_month' => $billingMonth,
+                'notes' => isset($validated['notes']) && trim($validated['notes']) !== '' ? trim($validated['notes']) : null,
             ]);
 
             // Update tenant's active cumulative debt / credit

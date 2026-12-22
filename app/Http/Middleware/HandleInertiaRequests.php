@@ -49,7 +49,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
-            'appName' => 'Nafisa Hostel Management System',
+            'appName' => 'Cyclemat Hostel Management System',
             'flash' => [
                 'success' => fn () => $request->session()->get('success') ?? ($request->session()->get('flash.type') === 'success' ? $request->session()->get('flash.message') : null),
                 'error' => fn () => $request->session()->get('error') ?? ($request->session()->get('flash.type') === 'error' ? $request->session()->get('flash.message') : null),
@@ -58,7 +58,7 @@ class HandleInertiaRequests extends Middleware
                 'newPayment' => fn () => $request->session()->get('new_payment'),
             ],
             'system' => [
-                'database' => 'SQLite 3 (Healthy)',
+                'database' => strtoupper(config('database.default', 'mysql')) . ' (' . config('database.connections.' . config('database.default', 'mysql') . '.database', 'cyclemat_hostel') . ')',
                 'lastBackup' => $lastBackupTime ?? 'None yet',
                 'environment' => config('app.env'),
             ],

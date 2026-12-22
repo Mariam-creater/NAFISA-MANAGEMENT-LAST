@@ -181,8 +181,11 @@
     <table class="header-wrap" cellpadding="0" cellspacing="0">
         <tr>
             <td style="vertical-align: middle;">
-                <div class="title">NAFISA HOSTEL</div>
+                <div class="title">CYCLEMAT HOSTEL</div>
                 <div class="subtitle">Official Rent Receipt</div>
+                <div style="font-size: 10px; color: #475569; margin-top: 5px; line-height: 1.5;">
+                    Cyclemat Hostel | Makerere Kikoni | Tel: Fatuma 0774067242 / 0702368032 | Fatumaalibarakadobo@gmail.com
+                </div>
             </td>
             <td style="vertical-align: middle; text-align: right;">
                 <div class="receipt-pill">RECEIPT</div>
@@ -214,6 +217,9 @@
                 <div class="sub-value">
                     Floor: {{ $payment->room ? 'Floor ' . $payment->room->floor_number : 'N/A' }}
                     &bull; Method: <strong style="text-transform: uppercase; color: #DB2777;">{{ str_replace('_', ' ', $payment->payment_method) }}</strong>
+                </div>
+                <div class="sub-value">
+                    Billing Month: <strong style="color: #0F172A;">{{ $payment->billing_month_label }}</strong>
                 </div>
                 @if($payment->notes)
                     <div class="sub-value" style="color: #DB2777;">Ref: {{ $payment->notes }}</div>
@@ -334,7 +340,8 @@
 
     <!-- Clean, Simple Footer -->
     <div class="footer">
-        Nafisa Hostel &bull; Thank you for your payment!
+        Cyclemat Hostel | Makerere Kikoni | Tel: Fatuma 0774067242 / 0702368032 | Fatumaalibarakadobo@gmail.com<br>
+        Thank you for your payment!
     </div>
 </body>
 </html>

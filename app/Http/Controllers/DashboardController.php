@@ -25,22 +25,14 @@ class DashboardController extends Controller
         $collectedThisMonth = (int) Payment::whereBetween('payment_date', [$startOfMonth, $endOfMonth])
             ->sum('amount_received');
 
-        // Card 2: Total Expected Monthly Rent (aggregate of effective_price for all occupied rooms)
-        $occupiedRooms = Room::with('block')->where('status', 'occupied')->get();
-        $expectedMonthlyRent = (int) $occupiedRooms->sum(fn ($room) => $room->effective_price);
+        $receiptsThisMonth = Payment::whereBetween('payment_date', [$startOfMonth, $endOfMonth])->count();
 
-        // Card 3: Collection Progress Rate & Deficit
-        $collectionRate = $expectedMonthlyRent > 0
-            ? round(($collectedThisMonth / $expectedMonthlyRent) * 100, 1)
-            : 0;
-        $deficit = max(0, $expectedMonthlyRent - $collectedThisMonth);
-
-        // Card 4: Occupancy Snapshot
+        // Card 2: Occupancy Snapshot
         $totalRooms = Room::count();
-        $occupiedCount = $occupiedRooms->count();
+        $occupiedCount = Room::where('status', 'occupied')->count();
         $vacantCount = Room::where('status', 'vacant')->count();
         $maintenanceCount = Room::where('status', 'maintenance')->count();
-        $activeTenantsCount = Tenant::where('status', 'active')->count();
+        $activeTenantsCount = Tenant::count();
         $occupancyRate = $totalRooms > 0 ? round(($occupiedCount / $totalRooms) * 100, 1) : 0;
 
         // 2. Visualizations
@@ -68,7 +60,7 @@ class DashboardController extends Controller
             ],
         ];
 
-        // 12-Month Financial Comparison (Grouped Bar Chart)
+        // 12-Month Collected Revenue Trend (Bar Chart)
         $monthlyComparison = [];
         for ($i = 11; $i >= 0; $i--) {
             $monthDate = $now->copy()->subMonths($i);
@@ -79,12 +71,8 @@ class DashboardController extends Controller
             $actualCollected = (int) Payment::whereBetween('payment_date', [$mStart, $mEnd])
                 ->sum('amount_received');
 
-            // For past months, approximate expected based on occupied rooms count or standard rate
-            $expected = $expectedMonthlyRent;
-
             $monthlyComparison[] = [
                 'month' => $monthLabel,
-                'expected' => $expected,
                 'collected' => $actualCollected,
             ];
         }
@@ -92,18 +80,20 @@ class DashboardController extends Controller
         // 3. Imminent Due Date Watchlist (leases expiring within the next 7 days)
         $sevenDaysAhead = $now->copy()->addDays(7)->toDateString();
         $imminentTenants = Tenant::with(['room.block'])
-            ->where('status', 'active')
             ->where('rent_due_date', '<=', $sevenDaysAhead)
             ->orderBy('rent_due_date', 'asc')
             ->take(10)
             ->get();
 
+        // 4. All Registered Tenants (permanent list so admin always sees all tenants on Dashboard)
+        $allTenants = Tenant::with(['room.block', 'payments'])
+            ->orderByDesc('id')
+            ->get();
+
         return Inertia::render('Dashboard', [
             'kpis' => [
                 'collectedThisMonth' => $collectedThisMonth,
-                'expectedMonthlyRent' => $expectedMonthlyRent,
-                'collectionRate' => $collectionRate,
-                'deficit' => $deficit,
+                'receiptsThisMonth' => $receiptsThisMonth,
                 'totalRooms' => $totalRooms,
                 'occupiedCount' => $occupiedCount,
                 'vacantCount' => $vacantCount,
@@ -114,6 +104,7 @@ class DashboardController extends Controller
             'donutChart' => $donutChart,
             'monthlyComparison' => $monthlyComparison,
             'imminentTenants' => $imminentTenants,
+            'allTenants' => $allTenants,
         ]);
     }
 }

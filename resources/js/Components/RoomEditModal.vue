@@ -19,6 +19,30 @@
 
       <!-- Form Body -->
       <form @submit.prevent="submitRoomUpdate" class="p-6 space-y-4 text-xs">
+        <!-- Room Number & Floor -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Room Number *</label>
+            <input
+              v-model="form.room_number"
+              type="text"
+              required
+              class="w-full px-3 py-2 rounded-xl border border-pink-200 bg-white font-mono focus:border-pink-400 outline-none"
+            />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Floor Number *</label>
+            <input
+              v-model.number="form.floor_number"
+              type="number"
+              min="1"
+              max="50"
+              required
+              class="w-full px-3 py-2 rounded-xl border border-pink-200 bg-white font-mono focus:border-pink-400 outline-none"
+            />
+          </div>
+        </div>
+
         <!-- Status Picker -->
         <div>
           <label class="block font-semibold text-slate-700 mb-1.5">Room Occupancy State *</label>
@@ -106,21 +130,32 @@
         </div>
 
         <!-- Action Strip -->
-        <div class="pt-3 border-t border-pink-100 flex items-center justify-end space-x-2">
+        <div class="pt-3 border-t border-pink-100 flex items-center justify-between">
           <button
+            v-if="room.status !== 'occupied' && !room.active_tenant"
             type="button"
-            @click="$emit('close')"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50"
+            @click="deleteRoom"
+            class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold transition-colors"
           >
-            Cancel
+            Delete Room
           </button>
-          <button
-            type="submit"
-            :disabled="submitting"
-            class="px-5 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold shadow-glam transition-colors disabled:opacity-50"
-          >
-            {{ submitting ? 'Saving...' : 'Update Room' }}
-          </button>
+          <span v-else></span>
+          <div class="flex items-center space-x-2">
+            <button
+              type="button"
+              @click="$emit('close')"
+              class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              :disabled="submitting"
+              class="px-5 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold shadow-glam transition-colors disabled:opacity-50"
+            >
+              {{ submitting ? 'Saving...' : 'Update Room' }}
+            </button>
+          </div>
         </div>
       </form>
     </div>
@@ -140,6 +175,8 @@ const emit = defineEmits(['close']);
 
 const submitting = ref(false);
 const form = ref({
+  room_number: '',
+  floor_number: 1,
   status: 'vacant',
   custom_price: null,
   notes: '',
@@ -159,6 +196,8 @@ watch(
   (newVal) => {
     if (newVal) {
       form.value = {
+        room_number: newVal.room_number,
+        floor_number: newVal.floor_number,
         status: newVal.status,
         custom_price: newVal.custom_price,
         notes: newVal.notes || '',
@@ -190,5 +229,13 @@ function submitRoomUpdate() {
       submitting.value = false;
     }
   });
+}
+
+function deleteRoom() {
+  if (confirm(`Delete Room ${props.room.room_number} from the registry?`)) {
+    router.delete(`/rooms/${props.room.id}`, {
+      onSuccess: () => emit('close'),
+    });
+  }
 }
 </script>

@@ -24,6 +24,7 @@ class Payment extends Model
         'payment_status',
         'payment_method',
         'payment_date',
+        'billing_month',
         'pdf_path',
         'notes',
     ];
@@ -43,6 +44,7 @@ class Payment extends Model
         'formatted_amount',
         'formatted_balance',
         'is_partial',
+        'billing_month_label',
     ];
 
     protected static function booted(): void
@@ -103,6 +105,24 @@ class Payment extends Model
     {
         return Attribute::make(
             get: fn () => $this->amount_received < $this->total_due
+        );
+    }
+
+    protected function billingMonthLabel(): Attribute
+    {
+        return Attribute::make(
+            get: function () {
+                if ($this->billing_month && preg_match('/^\d{4}-\d{2}$/', $this->billing_month)) {
+                    try {
+                        return \Illuminate\Support\Carbon::createFromFormat('Y-m', $this->billing_month)->format('F Y');
+                    } catch (\Throwable $e) {
+                        return $this->billing_month;
+                    }
+                }
+                return $this->payment_date
+                    ? \Illuminate\Support\Carbon::parse($this->payment_date)->format('F Y')
+                    : date('F Y');
+            }
         );
     }
 }

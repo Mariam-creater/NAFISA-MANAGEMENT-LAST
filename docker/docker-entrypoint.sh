@@ -1,54 +1,49 @@
 #!/bin/sh
 set -e
 
-echo "==> [Entrypoint] Preparing Laravel environment..."
+echo "==> [Entrypoint] Preparing Cyclemat Hostel Laravel production environment..."
 
-# Generate app key if not provided
+# Warn if APP_KEY is not set persistently in environment variables
 if [ -z "$APP_KEY" ]; then
-    echo "==> [Entrypoint] APP_KEY not provided. Generating application key..."
+    echo "==> [Entrypoint] WARNING: APP_KEY is not set. Generating a temporary key (set APP_KEY in Render env vars for persistent sessions)."
     export APP_KEY=$(php artisan key:generate --show)
 fi
 
-# Ensure storage, cache, and database directories exist
+# Ensure storage and cache directories exist
 mkdir -p /app/storage/framework/cache/data \
          /app/storage/framework/sessions \
          /app/storage/framework/views \
          /app/storage/logs \
-         /app/bootstrap/cache \
-         /app/database
-
-# Setup SQLite database if needed
-if [ "$DB_CONNECTION" = "sqlite" ] || [ -z "$DB_CONNECTION" ]; then
-    if [ ! -f /app/database/database.sqlite ]; then
-        echo "==> [Entrypoint] Creating /app/database/database.sqlite..."
-        touch /app/database/database.sqlite
-    fi
-    chown -R www-data:www-data /app/database
-    chmod -R 775 /app/database
-fi
+         /app/storage/app/backups \
+         /app/bootstrap/cache
 
 chown -R www-data:www-data /app/storage /app/bootstrap/cache
 chmod -R 775 /app/storage /app/bootstrap/cache
 
-# Create storage symlink
-php artisan storage:link --no-interaction || true
-
-# Run database migrations
-echo "==> [Entrypoint] Running database migrations..."
-php artisan migrate --force --no-interaction
-
-# Automatically seed initial data if empty
-BLOCK_COUNT=$(php -r "require 'vendor/autoload.php'; \$app = require_once 'bootstrap/app.php'; \$app->make('Illuminate\Contracts\Console\Kernel')->bootstrap(); try { echo \App\Models\Block::count(); } catch (\Throwable \$e) { echo '0'; }")
-
-if [ "$BLOCK_COUNT" = "0" ] || [ -z "$BLOCK_COUNT" ]; then
-    echo "==> [Entrypoint] Seeding sample data for demo..."
-    php artisan db:seed --force --no-interaction || true
-else
-    echo "==> [Entrypoint] Database already seeded ($BLOCK_COUNT blocks present)."
+# Support inline Cloud MySQL CA certificate (e.g. Aiven / TiDB Cloud PEM pasted in Render env var)
+if [ -n "$MYSQL_ATTR_SSL_CA_CONTENT" ]; then
+    echo "==> [Entrypoint] Writing Cloud MySQL CA certificate to /tmp/mysql-ca.pem..."
+    printf "%s\n" "$MYSQL_ATTR_SSL_CA_CONTENT" > /tmp/mysql-ca.pem
+    chmod 644 /tmp/mysql-ca.pem
+    export MYSQL_ATTR_SSL_CA="/tmp/mysql-ca.pem"
 fi
 
-# Cache routes and views for fast response
-echo "==> [Entrypoint] Caching routes and views..."
+# Guardrail: Prevent accidental ephemeral SQLite usage in production
+if [ "$APP_ENV" = "production" ] && [ "$DB_CONNECTION" != "mysql" ] && [ "$DB_CONNECTION" != "mariadb" ]; then
+    echo "==> [Entrypoint] ERROR: Production requires external MySQL/MariaDB (DB_CONNECTION=mysql). Refusing to fall back to ephemeral SQLite."
+    exit 1
+fi
+
+# Create storage symlink (safe, idempotent)
+php artisan storage:link --no-interaction || true
+
+# Run ONLY safe, non-destructive migrations (NEVER migrate:fresh, migrate:reset, or sample seeders)
+echo "==> [Entrypoint] Running non-destructive database migrations..."
+php artisan migrate --force --no-interaction
+
+# Cache config, routes, and views for optimal production performance
+echo "==> [Entrypoint] Caching config, routes, and views..."
+php artisan config:cache || true
 php artisan route:cache || true
 php artisan view:cache || true
 

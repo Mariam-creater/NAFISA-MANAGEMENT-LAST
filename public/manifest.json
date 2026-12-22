@@ -1,7 +1,7 @@
 {
-  "name": "Nafisa Hostel Management System",
-  "short_name": "Nafisa Hostel",
-  "description": "Luxury hostel and tenant management system for Block A & Block B",
+  "name": "Cyclemat Hostel Management System",
+  "short_name": "Cyclemat Hostel",
+  "description": "Cyclemat Hostel (Makerere Kikoni) tenant and room management system",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFF5F8",

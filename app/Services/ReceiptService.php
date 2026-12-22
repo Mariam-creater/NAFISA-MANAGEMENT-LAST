@@ -12,12 +12,12 @@ class ReceiptService
 {
     /**
      * Generate the next atomic receipt serial number.
-     * Format: NFH-{YEAR}-{0001}
+     * Format: CMH-{YEAR}-{0001}
      */
     public function generateNextSerialNumber(): string
     {
         $year = date('Y');
-        $prefix = "NFH-{$year}-";
+        $prefix = "CMH-{$year}-";
 
         // Query highest serial number for current year
         $latestPayment = Payment::where('receipt_serial_no', 'like', "{$prefix}%")

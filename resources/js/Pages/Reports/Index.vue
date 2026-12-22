@@ -73,8 +73,8 @@
         </div>
       </div>
 
-      <!-- 4 Financial KPI Summaries for Selected Window -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- 3 Financial KPI Summaries for Selected Window -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="bg-white/90 p-5 rounded-2xl border border-pink-100 shadow-glam">
           <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Total Invoiced</span>
           <div class="text-xl font-black text-slate-900 font-mono mt-2">
@@ -97,14 +97,6 @@
             {{ formatUGX(stats.total_tax) }}
           </div>
           <span class="text-[11px] text-slate-500 mt-1 block">Statutory contributions</span>
-        </div>
-
-        <div class="bg-white/90 p-5 rounded-2xl border border-pink-100 shadow-glam">
-          <span class="text-xs font-bold text-rose-500 uppercase tracking-wider block">Outstanding Deficit</span>
-          <div class="text-xl font-black text-rose-600 font-mono mt-2">
-            {{ formatUGX(stats.outstanding_deficit) }}
-          </div>
-          <span class="text-[11px] text-rose-500 mt-1 block">Uncollected rent variance</span>
         </div>
       </div>
 

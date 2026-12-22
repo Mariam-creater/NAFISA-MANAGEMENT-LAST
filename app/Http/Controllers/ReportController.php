@@ -35,17 +35,10 @@ class ReportController extends Controller
         $totalTax = (int) $payments->sum('tax_amount');
         $totalInvoiced = (int) $payments->sum('total_due');
 
-        // Expected rent calculation in the window
-        $occupiedRooms = Room::where('status', 'occupied')->get();
-        $monthlyExpected = (int) $occupiedRooms->sum(fn ($r) => $r->effective_price);
-        $outstandingDeficit = max(0, $monthlyExpected - $totalCollected);
-
         $stats = [
             'total_collected' => $totalCollected,
             'total_tax' => $totalTax,
             'total_invoiced' => $totalInvoiced,
-            'monthly_expected' => $monthlyExpected,
-            'outstanding_deficit' => $outstandingDeficit,
         ];
 
         return Inertia::render('Reports/Index', [
@@ -71,7 +64,7 @@ class ReportController extends Controller
             ->orderBy('payment_date', 'asc')
             ->get();
 
-        $filename = "Nafisa_Financial_Ledger_" . str_replace(' ', '_', $label) . ".csv";
+        $filename = "Cyclemat_Financial_Ledger_" . str_replace(' ', '_', $label) . ".csv";
 
         return response()->streamDownload(function () use ($payments, $label) {
             $handle = fopen('php://output', 'w');
@@ -80,7 +73,7 @@ class ReportController extends Controller
             fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
 
             // Title Rows
-            fputcsv($handle, ['NAFISA HOSTEL MANAGEMENT SYSTEM']);
+            fputcsv($handle, ['CYCLEMAT HOSTEL | Makerere Kikoni | Tel: Fatuma 0774067242 / 0702368032 | Fatumaalibarakadobo@gmail.com']);
             fputcsv($handle, ['OFFICIAL FINANCIAL PERFORMANCE REPORT - ' . $label]);
             fputcsv($handle, ['Exported At', date('Y-m-d H:i:s')]);
             fputcsv($handle, []);
@@ -161,16 +154,10 @@ class ReportController extends Controller
         $totalTax = (int) $payments->sum('tax_amount');
         $totalInvoiced = (int) $payments->sum('total_due');
 
-        $occupiedRooms = Room::where('status', 'occupied')->get();
-        $monthlyExpected = (int) $occupiedRooms->sum(fn ($r) => $r->effective_price);
-        $outstandingDeficit = max(0, $monthlyExpected - $totalCollected);
-
         $stats = [
             'total_collected' => $totalCollected,
             'total_tax' => $totalTax,
             'total_invoiced' => $totalInvoiced,
-            'monthly_expected' => $monthlyExpected,
-            'outstanding_deficit' => $outstandingDeficit,
         ];
 
         $pdf = Pdf::loadView('reports.ledger_pdf', [
@@ -179,7 +166,7 @@ class ReportController extends Controller
             'dateRangeLabel' => $label,
         ])->setPaper('a4', 'portrait');
 
-        return $pdf->download("Nafisa_Ledger_Statement_{$startDate}_{$endDate}.pdf");
+        return $pdf->download("Cyclemat_Ledger_Statement_{$startDate}_{$endDate}.pdf");
     }
 
     /**

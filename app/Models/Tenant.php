@@ -49,6 +49,15 @@ class Tenant extends Model
         'outstanding_balance',
     ];
 
+    protected static function booted(): void
+    {
+        static::deleting(function (Tenant $tenant) {
+            if ($tenant->room_id) {
+                Room::where('id', $tenant->room_id)->update(['status' => 'vacant']);
+            }
+        });
+    }
+
     public function room(): BelongsTo
     {
         return $this->belongsTo(Room::class);

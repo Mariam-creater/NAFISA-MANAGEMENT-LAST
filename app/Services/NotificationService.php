@@ -49,7 +49,7 @@ class NotificationService
                 $balanceStr = number_format($payment->balance_remaining) . " UGX";
                 
                 $waText = "Hello {$tenant->full_name},\n\n"
-                    . "Thank you for your rent payment at Nafisa Hostel for {$roomDesc}.\n\n"
+                    . "Thank you for your rent payment at Cyclemat Hostel (Makerere Kikoni) for {$roomDesc}.\n\n"
                     . "*Rent Payment Breakdown:*\n"
                     . "• Monthly Rent: " . number_format($payment->base_rent_charged) . " UGX\n"
                     . ($payment->tax_amount > 0 ? "• Tax / Surcharge: {$taxStr}\n" : "")
@@ -57,7 +57,7 @@ class NotificationService
                     . "• Amount Paid: " . number_format($payment->amount_received) . " UGX\n"
                     . "• Balance Remaining: {$balanceStr}\n\n"
                     . "View Official PDF Receipt:\n{$receiptUrl}\n\n"
-                    . "Nafisa Hostel Administration";
+                    . "Cyclemat Hostel | Makerere Kikoni | Tel: Fatuma 0774067242 / 0702368032";
                 
                 // In production, trigger WhatsApp Cloud API / Twilio WhatsApp endpoint
                 // Log dispatch to notification_logs
@@ -82,7 +82,7 @@ class NotificationService
         // 3. SMS Channel
         if (in_array('sms', $channels) && $tenant->whatsapp_number) {
             try {
-                $smsText = "NAFISA HOSTEL: Payment of " . number_format($payment->amount_received) . " UGX received for {$payment->receipt_serial_no}. Thank you!";
+                $smsText = "CYCLEMAT HOSTEL: Payment of " . number_format($payment->amount_received) . " UGX received for {$payment->receipt_serial_no}. Thank you! Tel: Fatuma 0774067242 / 0702368032";
                 // In production, dispatch via Africa's Talking / Twilio SMS
                 $this->logDispatch($tenant->id, 'payment_receipt', 'sms', 'sent', $tenant->whatsapp_number, [
                     'message' => $smsText,
@@ -151,7 +151,7 @@ class NotificationService
 
         // 3. SMS Channel
         if (in_array('sms', $channels) && $tenant->whatsapp_number) {
-            $smsMsg = "NAFISA HOSTEL: Rent of " . number_format($amountDue) . " UGX is due in {$daysRemaining} days (" . Carbon::parse($tenant->rent_due_date)->format('d M') . "). Please settle on time.";
+            $smsMsg = "CYCLEMAT HOSTEL: Rent of " . number_format($amountDue) . " UGX is due in {$daysRemaining} days (" . Carbon::parse($tenant->rent_due_date)->format('d M') . "). Contact Fatuma: 0774067242 / 0702368032.";
             
             $this->logDispatch($tenant->id, '3_day_reminder', 'sms', 'sent', $tenant->whatsapp_number, [
                 'message' => $smsMsg,

@@ -17,7 +17,7 @@
       </div>
 
       <!-- Filters Strip -->
-      <div class="bg-white/90 p-4 rounded-2xl border border-pink-100 shadow-glam grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+      <div class="bg-white/90 p-4 rounded-2xl border border-pink-100 shadow-glam grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
         <!-- Search -->
         <div class="relative">
           <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -27,6 +27,17 @@
             type="text"
             placeholder="Search receipt serial or tenant..."
             class="w-full pl-9 pr-3 py-2 rounded-xl border border-pink-100 focus:border-pink-300 outline-none"
+          />
+        </div>
+
+        <!-- Billing Month (Past or Current Months) -->
+        <div>
+          <input
+            v-model="localFilters.billing_month"
+            @change="applyFilters"
+            type="month"
+            title="Filter by Billing Month (including past months)"
+            class="w-full px-3 py-2 rounded-xl border border-pink-100 focus:border-pink-300 outline-none bg-white font-medium"
           />
         </div>
 
@@ -74,6 +85,7 @@
             <thead class="bg-pink-50/60 text-slate-500 uppercase font-bold text-[10px] tracking-wider border-b border-pink-100">
               <tr>
                 <th class="px-6 py-3.5">Serial No</th>
+                <th class="px-4 py-3.5">Billing Month</th>
                 <th class="px-4 py-3.5">Payment Date</th>
                 <th class="px-4 py-3.5">Resident</th>
                 <th class="px-4 py-3.5">Unit Allocation</th>
@@ -93,6 +105,13 @@
                 <td class="px-6 py-3.5 whitespace-nowrap">
                   <span class="font-mono font-bold text-slate-900 bg-pink-50 px-2.5 py-1 rounded-lg border border-pink-100 text-xs">
                     {{ p.receipt_serial_no }}
+                  </span>
+                </td>
+
+                <!-- Billing Month -->
+                <td class="px-4 py-3.5 whitespace-nowrap">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-pink-50/70 text-pink-700 border border-pink-100">
+                    {{ p.billing_month_label || formatDate(p.payment_date) }}
                   </span>
                 </td>
 
@@ -168,7 +187,7 @@
               </tr>
 
               <tr v-if="payments.data.length === 0">
-                <td colspan="8" class="px-6 py-12 text-center text-slate-400">
+                <td colspan="9" class="px-6 py-12 text-center text-slate-400">
                   No payment transactions found.
                 </td>
               </tr>
@@ -229,6 +248,7 @@ const showBillingModal = ref(false);
 
 const localFilters = ref({
   search: props.filters?.search || '',
+  billing_month: props.filters?.billing_month || '',
   method: props.filters?.method || '',
   start_date: props.filters?.start_date || '',
   end_date: props.filters?.end_date || '',

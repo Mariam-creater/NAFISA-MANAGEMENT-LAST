@@ -4,7 +4,7 @@ import '../css/app.css';
 import { createApp, h } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
 
-const appName = 'Nafisa Hostel Management System';
+const appName = 'Cyclemat Hostel Management System';
 
 createInertiaApp({
     title: (title) => title ? `${title} - ${appName}` : appName,

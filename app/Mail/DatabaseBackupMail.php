@@ -24,7 +24,7 @@ class DatabaseBackupMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Nafisa Hostel Cloud Backup - {$this->zipFilename}",
+            subject: "Cyclemat Hostel Cloud Backup - {$this->zipFilename}",
         );
     }
 

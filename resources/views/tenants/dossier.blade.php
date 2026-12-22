@@ -24,12 +24,13 @@
         <table style="width: 100%;">
             <tr>
                 <td>
-                    <div class="logo-title">NAFISA HOSTEL</div>
+                    <div class="logo-title">CYCLEMAT HOSTEL</div>
                     <div style="font-size: 11px; color: #DB2777; font-weight: bold; letter-spacing: 1px;">HISTORICAL TENANT DOSSIER</div>
+                    <div style="font-size: 10px; color: #64748B; margin-top: 3px;">Makerere Kikoni &bull; Tel: Fatuma 0774067242 / 0702368032 &bull; Fatumaalibarakadobo@gmail.com</div>
                 </td>
                 <td style="text-align: right;">
                     <span class="badge">{{ $tenant->deleted_at ? 'ARCHIVED RESIDENT' : 'ACTIVE RESIDENT' }}</span>
-                    <div style="font-size: 11px; color: #64748B; margin-top: 4px;">Record ID: NFH-T-{{ $tenant->id }}</div>
+                    <div style="font-size: 11px; color: #64748B; margin-top: 4px;">Record ID: CMH-T-{{ $tenant->id }}</div>
                 </td>
             </tr>
         </table>
@@ -91,7 +92,7 @@
     @endif
 
     <div style="margin-top: 40px; border-top: 1px dashed #CBD5E1; padding-top: 15px; font-size: 11px; color: #94A3B8; text-align: center;">
-        Printed from Nafisa Hostel Management Desktop System &bull; Certified Authentic Ledger
+        Cyclemat Hostel | Makerere Kikoni | Tel: Fatuma 0774067242 / 0702368032 | Fatumaalibarakadobo@gmail.com
     </div>
 </body>
 </html>

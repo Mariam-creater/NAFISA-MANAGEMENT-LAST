@@ -3,13 +3,13 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-    <title inertia>{{ config('app.name', 'Nafisa Hostel') }}</title>
+    <title inertia>{{ config('app.name', 'Cyclemat Hostel') }}</title>
 
     <meta name="theme-color" content="#db2777">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Nafisa Hostel">
+    <meta name="apple-mobile-web-app-title" content="Cyclemat Hostel">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="icon" type="image/png" href="/favicon.png">
     <link rel="manifest" href="/manifest.json">

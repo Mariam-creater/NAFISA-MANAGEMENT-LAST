@@ -27,9 +27,8 @@ class TenantController extends Controller
         $occupation = $request->input('occupation');
         $dueFilter = $request->input('due_status'); // 'overdue', 'due_soon', 'upcoming'
 
-        // Active tenants query
-        $activeQuery = Tenant::with(['room.block', 'payments'])
-            ->where('status', 'active');
+        // All registered (non-deleted) tenants remain permanently visible until explicitly deleted
+        $activeQuery = Tenant::with(['room.block', 'payments']);
 
         if ($search) {
             $activeQuery->where(function ($q) use ($search) {
@@ -107,7 +106,9 @@ class TenantController extends Controller
             'email' => 'required|email|max:255',
             'whatsapp_number' => 'required|string|max:50',
             'occupation' => 'required|string',
-            'room_id' => 'required|exists:rooms,id',
+            'room_id' => 'nullable|exists:rooms,id',
+            'room_number' => 'nullable|string|max:50',
+            'block_id' => 'nullable|exists:blocks,id',
             'check_in_date' => 'required|date',
             'rent_due_date' => 'required|date',
             'emergency_name' => 'required|string|max:255',
@@ -117,17 +118,25 @@ class TenantController extends Controller
             'id_document' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
         ]);
 
+        if (empty($validated['room_id']) && empty(trim((string) ($validated['room_number'] ?? '')))) {
+            return redirect()->back()->withErrors([
+                'room_id' => 'Please select a vacant room or enter a room number.',
+            ]);
+        }
+
         DB::transaction(function () use ($request, $validated) {
-            $avatarPath = $request->hasFile('avatar') 
-                ? $request->file('avatar')->store('tenants/avatars', 'public') 
+            $roomId = $this->resolveOrCreateRoom($validated);
+
+            $avatarPath = $request->hasFile('avatar')
+                ? $request->file('avatar')->store('tenants/avatars', 'public')
                 : null;
 
-            $idDocPath = $request->hasFile('id_document') 
-                ? $request->file('id_document')->store('tenants/documents', 'public') 
+            $idDocPath = $request->hasFile('id_document')
+                ? $request->file('id_document')->store('tenants/documents', 'public')
                 : null;
 
             Tenant::create([
-                'room_id' => $validated['room_id'],
+                'room_id' => $roomId,
                 'full_name' => $validated['full_name'],
                 'age' => $validated['age'],
                 'email' => $validated['email'],
@@ -144,9 +153,11 @@ class TenantController extends Controller
                 'id_document_path' => $idDocPath,
             ]);
 
-            Room::where('id', $validated['room_id'])->update([
-                'status' => 'occupied'
-            ]);
+            if ($roomId) {
+                Room::where('id', $roomId)->update([
+                    'status' => 'occupied',
+                ]);
+            }
         });
 
         return redirect()->back()
@@ -173,6 +184,8 @@ class TenantController extends Controller
             'emergency_phone' => 'required|string|max:50',
             'emergency_relationship' => 'required|string|max:100',
             'room_id' => 'nullable|exists:rooms,id',
+            'room_number' => 'nullable|string|max:50',
+            'block_id' => 'nullable|exists:blocks,id',
             'check_in_date' => 'required|date',
             'rent_due_date' => 'required|date',
             'status' => 'required|in:active,inactive',
@@ -180,9 +193,8 @@ class TenantController extends Controller
             'id_document' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
         ]);
 
-        // Handle room changes
+        // Handle room changes (supports selecting from dropdown OR typing room number directly)
         $oldRoomId = $tenant->room_id;
-        $newRoomId = $validated['room_id'] ?? null;
 
         if ($request->hasFile('avatar')) {
             $path = $request->file('avatar')->store('tenants/avatars', 'public');
@@ -194,7 +206,11 @@ class TenantController extends Controller
             $validated['id_document_path'] = $path;
         }
 
-        DB::transaction(function () use ($tenant, $validated, $oldRoomId, $newRoomId) {
+        DB::transaction(function () use ($tenant, $validated, $oldRoomId) {
+            $newRoomId = $this->resolveOrCreateRoom($validated);
+            $validated['room_id'] = $newRoomId;
+            unset($validated['room_number'], $validated['block_id']);
+
             if ($oldRoomId != $newRoomId) {
                 if ($oldRoomId) {
                     Room::where('id', $oldRoomId)->update(['status' => 'vacant']);
@@ -282,15 +298,19 @@ class TenantController extends Controller
      */
     public function forceDelete($id)
     {
-        $tenant = Tenant::onlyTrashed()->findOrFail($id);
-        
-        // Remove uploaded files
-        if ($tenant->avatar_path) Storage::disk('public')->delete($tenant->avatar_path);
-        if ($tenant->id_document_path) Storage::disk('public')->delete($tenant->id_document_path);
+        $tenant = Tenant::withTrashed()->findOrFail($id);
 
-        $tenant->forceDelete();
+        DB::transaction(function () use ($tenant) {
+            if ($tenant->room_id) {
+                Room::where('id', $tenant->room_id)->update(['status' => 'vacant']);
+            }
+            if ($tenant->avatar_path) Storage::disk('public')->delete($tenant->avatar_path);
+            if ($tenant->id_document_path) Storage::disk('public')->delete($tenant->id_document_path);
 
-        return redirect()->back()->with('success', 'Tenant record permanently deleted.');
+            $tenant->forceDelete();
+        });
+
+        return redirect()->back()->with('success', 'Tenant record permanently deleted and assigned room released.');
     }
 
     /**
@@ -315,6 +335,69 @@ class TenantController extends Controller
             'payments' => $tenant->payments,
         ])->setPaper('a4', 'portrait');
 
-        return $pdf->download("Nafisa_Tenant_Dossier_{$tenant->id}.pdf");
+        return $pdf->download("Cyclemat_Tenant_Dossier_{$tenant->id}.pdf");
+    }
+
+    /**
+     * Resolve room_id from either selected room_id or typed room_number (auto-creating room if needed).
+     */
+    protected function resolveOrCreateRoom(array $validated): ?int
+    {
+        if (!empty($validated['room_id'])) {
+            return (int) $validated['room_id'];
+        }
+
+        $rawRoomNumber = trim((string) ($validated['room_number'] ?? ''));
+        if ($rawRoomNumber === '') {
+            return null;
+        }
+
+        // Clean optional prefixes like "Rm " or "Room "
+        $cleanNumber = trim(preg_replace('/^(room|rm\.?)\s*/i', '', $rawRoomNumber));
+        if ($cleanNumber === '') {
+            $cleanNumber = $rawRoomNumber;
+        }
+
+        $query = Room::where('room_number', $cleanNumber);
+        if (!empty($validated['block_id'])) {
+            $query->where('block_id', $validated['block_id']);
+        }
+        $existing = $query->first() ?? Room::where('room_number', $cleanNumber)->first();
+
+        if ($existing) {
+            return $existing->id;
+        }
+
+        // Auto-create room in selected or default block so typing a new room never fails
+        $block = !empty($validated['block_id'])
+            ? Block::find($validated['block_id'])
+            : Block::orderBy('id')->first();
+
+        if (!$block) {
+            $block = Block::create([
+                'name' => 'Block A',
+                'code' => 'A',
+                'description' => 'Cyclemat Hostel Block A',
+                'total_floors' => 6,
+                'default_monthly_price' => 420000,
+            ]);
+        }
+
+        $inferredFloor = 1;
+        if (preg_match('/^(\d)/', $cleanNumber, $matches)) {
+            $inferredFloor = max(1, min(20, (int) $matches[1]));
+        }
+
+        $room = Room::create([
+            'block_id' => $block->id,
+            'floor_number' => $inferredFloor,
+            'room_number' => $cleanNumber,
+            'base_price' => $block->default_monthly_price ?? 420000,
+            'custom_price' => null,
+            'status' => 'occupied',
+            'notes' => 'Auto-created during tenant registration.',
+        ]);
+
+        return $room->id;
     }
 }

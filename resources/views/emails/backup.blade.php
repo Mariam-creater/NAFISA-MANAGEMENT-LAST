@@ -12,11 +12,11 @@
 <body>
     <div class="card">
         <div class="header">
-            <div class="title">NAFISA HOSTEL MANAGEMENT</div>
+            <div class="title">CYCLEMAT HOSTEL MANAGEMENT</div>
             <div style="font-size: 12px; color: #DB2777; font-weight: 600;">Automated Cloud ZIP Backup</div>
         </div>
         <p>Dear Administrator,</p>
-        <p>The weekly automated backup routine for <strong>Nafisa Hostel Management System</strong> has completed successfully. The complete SQLite database and all media assets (tenant photos, ID scans, PDF receipts) have been securely packaged.</p>
+        <p>The automated backup routine for <strong>Cyclemat Hostel Management System</strong> has completed successfully. The complete database and all media assets (tenant photos, ID scans, PDF receipts) have been securely packaged.</p>
         
         <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
             <tr style="border-bottom: 1px solid #F1F5F9;">
@@ -40,8 +40,8 @@
         <p>The ZIP file is attached to this email. Store it in a safe location for disaster recovery.</p>
 
         <div class="footer">
-            Nafisa Hostel Automated Backup Pipeline<br>
-            Powered by NativePHP &amp; Laravel 11
+            Cyclemat Hostel | Makerere Kikoni | Tel: Fatuma 0774067242 / 0702368032<br>
+            Fatumaalibarakadobo@gmail.com
         </div>
     </div>
 </body>

@@ -263,8 +263,18 @@
             </div>
           </div>
 
-          <!-- Payment Date & Method -->
-          <div class="grid grid-cols-2 gap-3">
+          <!-- Billing Month (Supports Past & Current Months), Payment Date & Method -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Billing Month (Rent For) *</label>
+              <input
+                v-model="form.billing_month"
+                type="month"
+                class="w-full px-3 py-2 rounded-xl border border-pink-100 focus:border-pink-300 outline-none font-medium text-slate-800 transition-all"
+              />
+              <p class="mt-0.5 text-[10px] text-slate-400">Any past or current month</p>
+            </div>
+
             <div>
               <label class="block font-semibold text-slate-700 mb-1">Payment Date (Date Paid) *</label>
               <input
@@ -274,7 +284,7 @@
                   errors.payment_date
                     ? 'border-red-400 bg-red-50/20 ring-1 ring-red-300'
                     : 'border-pink-100 focus:border-pink-300',
-                  'w-full px-3.5 py-2 rounded-xl border outline-none font-medium text-slate-800 transition-all'
+                  'w-full px-3 py-2 rounded-xl border outline-none font-medium text-slate-800 transition-all'
                 ]"
                 @input="delete errors.payment_date"
               />
@@ -291,7 +301,7 @@
                   errors.payment_method
                     ? 'border-red-400 bg-red-50/20 ring-1 ring-red-300'
                     : 'border-pink-100 focus:border-pink-300',
-                  'w-full px-3.5 py-2 rounded-xl border outline-none bg-white font-medium text-slate-800 transition-all'
+                  'w-full px-3 py-2 rounded-xl border outline-none bg-white font-medium text-slate-800 transition-all'
                 ]"
                 @change="delete errors.payment_method"
               >
@@ -369,13 +379,15 @@
             </label>
           </div>
 
-          <!-- Reference Note -->
+          <!-- Reference Note (Optional) -->
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Transaction Ref / Note</label>
+            <label class="block font-semibold text-slate-700 mb-1">
+              Transaction Ref / Note <span class="text-slate-400 font-normal">(Optional)</span>
+            </label>
             <input
               v-model="form.notes"
               type="text"
-              placeholder="e.g. MTN MoMo Ref # or Advance Payment"
+              placeholder="Optional: e.g. MTN MoMo Ref # or Advance Payment"
               class="w-full px-3.5 py-2 rounded-xl border border-pink-100 focus:border-pink-300 outline-none"
             />
           </div>
@@ -498,6 +510,7 @@ const form = ref({
   include_previous_balance: true,
   payment_method: 'mobile_money',
   payment_date: new Date().toISOString().split('T')[0],
+  billing_month: new Date().toISOString().slice(0, 7),
   advance_due_date: true,
   notes: '',
   dispatch_channels: ['whatsapp', 'email'],

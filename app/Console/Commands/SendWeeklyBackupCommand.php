@@ -28,7 +28,7 @@ class SendWeeklyBackupCommand extends Command
     {
         $this->info('Starting automated SQLite & media cloud backup...');
 
-        $recipient = $this->option('recipient') ?: env('BACKUP_MAIL_TO', env('BACKUP_GMAIL_RECIPIENT', config('mail.from.address')));
+        $recipient = $this->option('recipient') ?: config('hostel.backup_email', env('BACKUP_MAIL_TO', 'Fatumaalibarakadobo@gmail.com'));
 
         try {
             $result = $backupService->createAndEmailBackup($recipient);

@@ -36,7 +36,7 @@ class ResetResidentsCommand extends Command
             return Command::SUCCESS;
         }
 
-        $this->info('Resetting Nafisa Hostel resident and billing data...');
+        $this->info('Resetting Cyclemat Hostel resident and billing data...');
 
         DB::transaction(function () {
             // 1. Delete all payments

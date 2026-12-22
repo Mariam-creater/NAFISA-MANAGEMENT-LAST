@@ -13,7 +13,7 @@
 <body>
     <div class="card">
         <div class="header">
-            <div class="title">NAFISA HOSTEL</div>
+            <div class="title">CYCLEMAT HOSTEL</div>
             <div style="font-size: 12px; color: #DB2777; font-weight: 600;">Upcoming Rent Due Notification</div>
         </div>
         <p>Dear <strong>{{ $tenant->full_name }}</strong>,</p>
@@ -27,7 +27,7 @@
 
         <p><strong>Accepted Payment Methods:</strong></p>
         <ul style="color: #64748B; font-size: 13px; line-height: 1.8;">
-            <li><strong>Mobile Money (MTN / Airtel):</strong> Transfer to Merchant Code <strong>123456</strong> (Nafisa Hostel)</li>
+            <li><strong>Mobile Money (MTN / Airtel):</strong> Contact Fatuma on <strong>0774067242 / 0702368032</strong> (Cyclemat Hostel)</li>
             <li><strong>Bank Transfer:</strong> Stanbic Bank Uganda, A/C: <strong>9030012345678</strong></li>
             <li><strong>Direct Cash:</strong> Settlement at the Hostel Warden Desk.</li>
         </ul>
@@ -35,8 +35,8 @@
         <p>Thank you for ensuring timely settlement to maintain seamless services and uninterrupted comfort.</p>
 
         <div class="footer">
-            Nafisa Hostel Management System &bull; Minimalist Luxury Living<br>
-            Plot 18, University Crescent, Kampala, Uganda
+            Cyclemat Hostel | Makerere Kikoni | Tel: Fatuma 0774067242 / 0702368032<br>
+            Fatumaalibarakadobo@gmail.com
         </div>
     </div>
 </body>

@@ -16,7 +16,7 @@ class NativeAppServiceProvider implements ProvidesPhpIni
     public function boot(): void
     {
         Window::open()
-            ->title('Nafisa Hostel Management System')
+            ->title('Cyclemat Hostel Management System')
             ->width(1380)
             ->height(900)
             ->minWidth(1100)

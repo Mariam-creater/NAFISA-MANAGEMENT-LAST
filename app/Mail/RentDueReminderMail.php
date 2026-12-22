@@ -20,7 +20,7 @@ class RentDueReminderMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Rent Payment Reminder - {$this->tenant->room?->room_number} (Nafisa Hostel)",
+            subject: "Rent Payment Reminder - {$this->tenant->room?->room_number} (Cyclemat Hostel)",
         );
     }
 

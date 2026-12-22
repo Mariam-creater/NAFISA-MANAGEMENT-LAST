@@ -30,7 +30,7 @@
           ]"
         >
           <Users class="w-4 h-4" />
-          <span>Active Residents ({{ activeTenants.length }})</span>
+          <span>Registered Tenants ({{ activeTenants.length }})</span>
         </button>
 
         <button
@@ -219,7 +219,14 @@
 
                 <tr v-if="activeTenants.length === 0">
                   <td colspan="6" class="px-6 py-12 text-center text-slate-400">
-                    No active tenants match the selected filters.
+                    No registered tenants match the selected filters.
+                    <button
+                      v-if="localFilters.search || localFilters.block_id || localFilters.floor_number || localFilters.due_status"
+                      @click="resetFilters"
+                      class="ml-2 text-pink-600 font-bold underline"
+                    >
+                      Clear Filters
+                    </button>
                   </td>
                 </tr>
               </tbody>
@@ -370,6 +377,11 @@ const localFilters = ref({
 
 function applyFilters() {
   router.get('/tenants', localFilters.value, { preserveState: true, replace: true });
+}
+
+function resetFilters() {
+  localFilters.value = { search: '', block_id: '', floor_number: '', occupation: '', due_status: '' };
+  applyFilters();
 }
 
 function formatDate(dateStr) {

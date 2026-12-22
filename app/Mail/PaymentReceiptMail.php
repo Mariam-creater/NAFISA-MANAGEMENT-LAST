@@ -22,7 +22,7 @@ class PaymentReceiptMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Payment Receipt {$this->payment->receipt_serial_no} - Nafisa Hostel",
+            subject: "Payment Receipt {$this->payment->receipt_serial_no} - Cyclemat Hostel",
         );
     }
 

@@ -5,7 +5,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 class="text-2xl font-black text-slate-900 tracking-tight">Dashboard</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Overview for Block A &amp; Block B operations</p>
+          <p class="text-xs text-slate-500 mt-0.5">Cyclemat Hostel &bull; Makerere Kikoni Operations</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <BackupButton :show-timestamp="false" class="shrink-0" />
@@ -26,8 +26,8 @@
         </div>
       </div>
 
-      <!-- 1. Top KPI Strip (4 Glassmorphic Cards) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+      <!-- 1. Top KPI Strip (3 Glassmorphic Cards) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         <!-- Card 1: Revenue Collected This Month -->
         <div class="bg-white/90 backdrop-blur-md rounded-2xl p-5 border border-pink-100 shadow-glam hover:border-pink-300 transition-all duration-300 relative overflow-hidden group">
           <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-pink-100/50 rounded-full blur-2xl group-hover:scale-125 transition-transform"></div>
@@ -48,46 +48,23 @@
           </div>
         </div>
 
-        <!-- Card 2: Expected Monthly Rent -->
-        <div class="bg-white/90 backdrop-blur-md rounded-2xl p-5 border border-pink-100 shadow-glam hover:border-pink-300 transition-all duration-300 relative overflow-hidden group">
-          <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-rose-100/40 rounded-full blur-2xl group-hover:scale-125 transition-transform"></div>
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Expected Monthly</span>
-            <span class="p-2 bg-rose-50 text-rose-600 rounded-xl border border-rose-100">
-              <Coins class="w-4 h-4" />
-            </span>
-          </div>
-          <div class="mt-4">
-            <div class="text-2xl font-extrabold text-slate-900 font-mono tracking-tight">
-              {{ formatUGX(kpis.expectedMonthlyRent) }}
-            </div>
-            <div class="text-[11px] text-slate-500 mt-1">
-              Active occupied units yield
-            </div>
-          </div>
-        </div>
-
-        <!-- Card 3: Collection Progress Rate -->
+        <!-- Card 2: Registered Tenants & Receipts This Month -->
         <div class="bg-white/90 backdrop-blur-md rounded-2xl p-5 border border-pink-100 shadow-glam hover:border-pink-300 transition-all duration-300 relative overflow-hidden group">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Collection Rate</span>
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Registered Tenants</span>
             <span class="p-2 bg-pink-50 text-pink-600 rounded-xl border border-pink-100">
               <TrendingUp class="w-4 h-4" />
             </span>
           </div>
           <div class="mt-4">
             <div class="flex items-baseline justify-between">
-              <span class="text-2xl font-black text-pink-700 font-mono">{{ kpis.collectionRate }}%</span>
-              <span class="text-[11px] font-semibold text-rose-600 font-mono">
-                Deficit: {{ formatUGX(kpis.deficit) }}
+              <span class="text-2xl font-black text-pink-700 font-mono">{{ kpis.activeTenantsCount }}</span>
+              <span class="text-[11px] font-semibold text-slate-500 font-mono">
+                {{ kpis.receiptsThisMonth || 0 }} receipts this month
               </span>
             </div>
-            <!-- Progress Bar -->
-            <div class="w-full bg-pink-100/60 rounded-full h-2 mt-2.5 overflow-hidden">
-              <div
-                class="bg-gradient-to-r from-pink-500 to-rose-600 h-full rounded-full transition-all duration-1000"
-                :style="{ width: Math.min(kpis.collectionRate, 100) + '%' }"
-              ></div>
+            <div class="text-[11px] text-slate-500 mt-1.5">
+              Total Units Registered: <strong class="text-slate-800">{{ kpis.totalRooms }}</strong>
             </div>
           </div>
         </div>
@@ -123,18 +100,14 @@
 
       <!-- 2. Visualizations Strip (2 Charts) -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- 12-Month Financial Comparison (Grouped Bar Chart - 2 Cols) -->
+        <!-- 12-Month Collected Revenue Trend (Bar Chart - 2 Cols) -->
         <div class="lg:col-span-2 bg-white/95 rounded-2xl p-6 border border-pink-100 shadow-glam">
           <div class="flex items-center justify-between mb-4">
             <div>
-              <h3 class="text-sm font-bold text-slate-900 tracking-tight">12-Month Financial Performance Comparison</h3>
-              <p class="text-[11px] text-slate-500">Expected Lease Revenue vs. Actual Rent Collected</p>
+              <h3 class="text-sm font-bold text-slate-900 tracking-tight">12-Month Rent Collection Trend</h3>
+              <p class="text-[11px] text-slate-500">Actual Rent Collected Across the Last 12 Months</p>
             </div>
             <div class="flex items-center space-x-3 text-xs">
-              <div class="flex items-center space-x-1.5">
-                <span class="w-3 h-3 rounded-md bg-pink-300"></span>
-                <span class="text-slate-600 font-medium">Expected</span>
-              </div>
               <div class="flex items-center space-x-1.5">
                 <span class="w-3 h-3 rounded-md bg-pink-600"></span>
                 <span class="text-slate-600 font-medium">Collected</span>
@@ -171,23 +144,58 @@
         </div>
       </div>
 
-      <!-- 3. Imminent Due Date Watchlist (<= 7 Days) -->
+      <!-- 3. Tenants Overview: Imminent Watchlist & All Registered Tenants Tabs -->
       <div class="bg-white/95 rounded-2xl border border-pink-100 shadow-glam overflow-hidden">
-        <div class="p-5 border-b border-pink-100/80 flex items-center justify-between">
-          <div>
-            <h3 class="text-sm font-bold text-slate-900 tracking-tight flex items-center space-x-2">
-              <span>Imminent Rent Due Watchlist</span>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 font-bold">
-                Next 7 Days ({{ imminentTenants.length }})
+        <div class="p-5 border-b border-pink-100/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              @click="dashboardTenantTab = 'all'"
+              :class="[
+                dashboardTenantTab === 'all'
+                  ? 'bg-pink-600 text-white font-bold shadow-xs'
+                  : 'bg-pink-50 text-slate-600 hover:bg-pink-100 font-semibold',
+                'px-3.5 py-2 rounded-xl text-xs transition-all flex items-center space-x-1.5'
+              ]"
+            >
+              <span>All Registered Tenants</span>
+              <span
+                :class="[
+                  dashboardTenantTab === 'all' ? 'bg-white/20 text-white' : 'bg-white text-pink-700',
+                  'text-[10px] px-1.5 py-0.5 rounded-full font-bold'
+                ]"
+              >
+                {{ allTenants?.length || 0 }}
               </span>
-            </h3>
-            <p class="text-[11px] text-slate-500 mt-0.5">Automated 3-day reminder triggers &amp; instant manual dispatch</p>
+            </button>
+
+            <button
+              type="button"
+              @click="dashboardTenantTab = 'imminent'"
+              :class="[
+                dashboardTenantTab === 'imminent'
+                  ? 'bg-rose-600 text-white font-bold shadow-xs'
+                  : 'bg-rose-50 text-rose-700 hover:bg-rose-100 font-semibold',
+                'px-3.5 py-2 rounded-xl text-xs transition-all flex items-center space-x-1.5'
+              ]"
+            >
+              <span>Imminent Rent Due (Next 7 Days)</span>
+              <span
+                :class="[
+                  dashboardTenantTab === 'imminent' ? 'bg-white/20 text-white' : 'bg-white text-rose-700',
+                  'text-[10px] px-1.5 py-0.5 rounded-full font-bold'
+                ]"
+              >
+                {{ imminentTenants?.length || 0 }}
+              </span>
+            </button>
           </div>
+
           <Link
             href="/tenants"
-            class="text-xs font-semibold text-pink-600 hover:text-pink-700 transition-colors"
+            class="px-3.5 py-2 bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-700 rounded-xl text-xs font-bold transition-colors text-center"
           >
-            View All Tenants &rarr;
+            Manage All Tenants &rarr;
           </Link>
         </div>
 
@@ -205,7 +213,7 @@
             </thead>
             <tbody class="divide-y divide-pink-50">
               <tr
-                v-for="t in imminentTenants"
+                v-for="t in displayedDashboardTenants"
                 :key="t.id"
                 :class="[
                   t.remaining_due_days <= 3 ? 'bg-pink-50/30' : 'hover:bg-pink-50/20',
@@ -276,9 +284,9 @@
                 </td>
               </tr>
 
-              <tr v-if="imminentTenants.length === 0">
+              <tr v-if="displayedDashboardTenants.length === 0">
                 <td colspan="6" class="px-6 py-8 text-center text-slate-400">
-                  No leases due within the next 7 days. All accounts in good standing!
+                  {{ dashboardTenantTab === 'imminent' ? 'No leases due within the next 7 days. All accounts in good standing!' : 'No tenants registered yet. Click "Register Tenant" above to add your first resident.' }}
                 </td>
               </tr>
             </tbody>
@@ -290,14 +298,13 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import BackupButton from '@/Components/BackupButton.vue';
 import { Chart, registerables } from 'chart.js';
 import {
   Banknote,
-  Coins,
   TrendingUp,
   Building,
   Receipt,
@@ -313,6 +320,14 @@ const props = defineProps({
   donutChart: Object,
   monthlyComparison: Array,
   imminentTenants: Array,
+  allTenants: Array,
+});
+
+const dashboardTenantTab = ref('all');
+const displayedDashboardTenants = computed(() => {
+  return dashboardTenantTab.value === 'imminent'
+    ? (props.imminentTenants || [])
+    : (props.allTenants || []);
 });
 
 const barChartCanvas = ref(null);
@@ -351,10 +366,9 @@ function triggerQuickReminder(tenant) {
 }
 
 onMounted(() => {
-  // 1. Grouped Bar Chart (12 Months)
+  // 1. Bar Chart (12 Months Collected Rent)
   if (barChartCanvas.value) {
     const months = props.monthlyComparison.map(m => m.month);
-    const expected = props.monthlyComparison.map(m => m.expected);
     const collected = props.monthlyComparison.map(m => m.collected);
 
     new Chart(barChartCanvas.value, {
@@ -363,20 +377,12 @@ onMounted(() => {
         labels: months,
         datasets: [
           {
-            label: 'Expected Rent',
-            data: expected,
-            backgroundColor: 'rgba(244, 114, 182, 0.45)', // soft pink
-            borderRadius: 6,
-            barPercentage: 0.7,
-            categoryPercentage: 0.8,
-          },
-          {
             label: 'Collected Rent',
             data: collected,
             backgroundColor: '#DB2777', // Deep magenta action
             borderRadius: 6,
-            barPercentage: 0.7,
-            categoryPercentage: 0.8,
+            barPercentage: 0.65,
+            categoryPercentage: 0.75,
           }
         ]
       },

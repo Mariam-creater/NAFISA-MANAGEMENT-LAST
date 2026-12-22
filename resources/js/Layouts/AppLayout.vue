@@ -12,7 +12,7 @@
         <button @click="closeWindow" title="Close" class="w-3 h-3 rounded-full bg-rose-400 hover:bg-rose-500 transition-colors focus:outline-none"></button>
         <span class="ml-3 text-xs font-semibold tracking-wide text-slate-500 flex items-center space-x-1.5">
           <span class="w-2 h-2 rounded-full bg-pink-500 animate-pulse"></span>
-          <span>Nafisa Hostel Management System</span>
+          <span>Cyclemat Hostel Management System</span>
         </span>
       </div>
 
@@ -24,9 +24,9 @@
 
       <!-- System Health Pills (SQLite + Last Backup) -->
       <div class="flex items-center space-x-2 text-[11px] app-no-drag">
-        <div class="flex items-center space-x-1.5 bg-emerald-50 border border-emerald-200/60 text-emerald-700 px-2 py-0.5 rounded-full font-medium" title="Local SQLite Database Engine Active">
+        <div class="flex items-center space-x-1.5 bg-emerald-50 border border-emerald-200/60 text-emerald-700 px-2 py-0.5 rounded-full font-medium" title="Database Engine Active">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
-          <span>SQLite 3 (Local)</span>
+          <span>{{ $page.props.system?.database ?? 'MySQL (Active)' }}</span>
         </div>
         <div class="flex items-center space-x-1.5 bg-pink-50 border border-pink-200/60 text-pink-700 px-2 py-0.5 rounded-full font-medium" :title="'Last Gmail Cloud Backup: ' + $page.props.system?.lastBackup">
           <Cloud class="w-3 h-3 text-pink-500" />
@@ -48,11 +48,11 @@
         </button>
         <Link href="/" class="flex items-center space-x-2">
           <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-pink-500 via-rose-400 to-pink-300 flex items-center justify-center text-white font-bold text-xs shadow-glam-glow">
-            NH
+            CH
           </div>
           <div>
-            <div class="text-xs font-black text-slate-900 tracking-tight leading-none">NAFISA HOSTEL</div>
-            <div class="text-[9px] font-semibold text-pink-600 tracking-wider uppercase leading-tight mt-0.5">Management</div>
+            <div class="text-xs font-black text-slate-900 tracking-tight leading-none">CYCLEMAT HOSTEL</div>
+            <div class="text-[9px] font-semibold text-pink-600 tracking-wider uppercase leading-tight mt-0.5">Makerere Kikoni</div>
           </div>
         </Link>
       </div>
@@ -109,11 +109,11 @@
           <div class="p-4 border-b border-pink-100 flex items-center justify-between">
             <div class="flex items-center space-x-2.5">
               <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-pink-500 via-rose-400 to-pink-300 flex items-center justify-center text-white font-bold text-sm shadow-glam-glow">
-                NH
+                CH
               </div>
               <div>
-                <div class="text-xs font-black text-slate-900 tracking-tight">NAFISA HOSTEL</div>
-                <div class="text-[10px] font-medium text-pink-600 tracking-wide uppercase">Luxury Management</div>
+                <div class="text-xs font-black text-slate-900 tracking-tight">CYCLEMAT HOSTEL</div>
+                <div class="text-[10px] font-medium text-pink-600 tracking-wide uppercase">Makerere Kikoni</div>
               </div>
             </div>
             <button
@@ -179,7 +179,7 @@
                 <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1.5 animate-pulse"></span> Online
               </span>
             </div>
-            <p class="text-[10px] text-slate-500">Live cloud sync &amp; SQLite database active.</p>
+            <p class="text-[10px] text-slate-500">Live cloud backup &amp; MySQL database active.</p>
           </div>
           <BackupButton :show-timestamp="false" size="sm" class="w-full" />
         </div>
@@ -195,13 +195,13 @@
           <div class="p-5 border-b border-pink-100/60 flex items-center space-x-3">
             <div class="relative">
               <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-pink-500 via-rose-400 to-pink-300 flex items-center justify-center text-white font-bold text-lg shadow-glam-glow">
-                NH
+                CH
               </div>
               <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 border-2 border-white rounded-full"></span>
             </div>
             <div>
-              <h1 class="text-sm font-extrabold text-slate-900 tracking-tight">NAFISA HOSTEL</h1>
-              <p class="text-[11px] font-medium text-pink-600 tracking-wide uppercase">Luxury Management</p>
+              <h1 class="text-sm font-extrabold text-slate-900 tracking-tight">CYCLEMAT HOSTEL</h1>
+              <p class="text-[11px] font-medium text-pink-600 tracking-wide uppercase">Makerere Kikoni</p>
             </div>
           </div>
 
@@ -303,7 +303,7 @@
               </Link>
             </div>
 
-            <!-- User / Admin Profile Thumbnail -->
+            <!-- User / Admin Profile Thumbnail + Logout -->
             <div class="flex items-center space-x-2.5 pl-2 border-l border-pink-100">
               <div class="w-8 h-8 rounded-xl bg-pink-100 border border-pink-200 text-pink-700 font-bold text-xs flex items-center justify-center">
                 AD
@@ -312,6 +312,13 @@
                 <div class="text-xs font-bold text-slate-800">Admin Desk</div>
                 <div class="text-[10px] text-slate-400">Hostel Supervisor</div>
               </div>
+              <button
+                @click="handleLogout"
+                title="Sign Out"
+                class="ml-1 p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-100 transition-all"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+              </button>
             </div>
           </div>
         </header>
@@ -491,7 +498,7 @@ onMounted(() => {
     isInstalled.value = true;
     installPrompt.value = null;
     toast.success('App-ka waa la shubtay!', {
-      description: 'Nafisa Hostel Management System waxaad hadda si toos ah uga furankartaa shaashadda guriga.',
+      description: 'Cyclemat Hostel Management System waxaad hadda si toos ah uga furankartaa shaashadda guriga.',
     });
   });
 
@@ -552,5 +559,9 @@ function handleGlobalSearch() {
 
 function openCollectRentModal() {
   router.get('/payments', {}, { preserveState: true });
+}
+
+function handleLogout() {
+  router.post('/logout');
 }
 </script>

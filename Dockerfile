@@ -32,11 +32,11 @@ RUN composer install \
 # -------------------------------------------------------------
 FROM dunglas/frankenphp:1-php8.2
 
-# Install necessary PHP extensions for Laravel & PDF export
-RUN install-php-extensions \
-    pdo_sqlite \
+# Install system CA certificates (required for Cloud MySQL SSL: Aiven / TiDB Cloud) & PHP extensions
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* \
+    && install-php-extensions \
     pdo_mysql \
-    pdo_pgsql \
+    pdo_sqlite \
     bcmath \
     intl \
     zip \

@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-    <title>Financial Ledger Statement - Nafisa Hostel</title>
+    <title>Financial Ledger Statement - Cyclemat Hostel</title>
     <style>
         @page { margin: 25px 30px; }
         body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #334155; font-size: 12px; line-height: 1.5; background: #fff; }
@@ -23,8 +23,9 @@
     <table class="header-table">
         <tr>
             <td>
-                <div class="logo-title">NAFISA HOSTEL</div>
+                <div class="logo-title">CYCLEMAT HOSTEL</div>
                 <div style="font-size: 11px; color: #DB2777; font-weight: bold; letter-spacing: 1px;">OFFICIAL FINANCIAL PERFORMANCE STATEMENT</div>
+                <div style="font-size: 10px; color: #64748B; margin-top: 2px;">Makerere Kikoni &bull; Tel: Fatuma 0774067242 / 0702368032 &bull; Fatumaalibarakadobo@gmail.com</div>
                 <div style="font-size: 11px; color: #64748B; margin-top: 4px;">Reporting Window: <strong>{{ $dateRangeLabel }}</strong></div>
             </td>
             <td style="text-align: right;">
@@ -36,21 +37,17 @@
 
     <table class="kpi-table" cellpadding="0" cellspacing="0">
         <tr>
-            <td class="kpi-cell" style="width: 25%;">
+            <td class="kpi-cell" style="width: 33.33%;">
                 <div class="kpi-label">Total Invoiced</div>
                 <div class="kpi-val">{{ number_format($stats['total_invoiced']) }} UGX</div>
             </td>
-            <td class="kpi-cell" style="width: 25%;">
+            <td class="kpi-cell" style="width: 33.33%;">
                 <div class="kpi-label">Total Collected</div>
                 <div class="kpi-val" style="color: #DB2777;">{{ number_format($stats['total_collected']) }} UGX</div>
             </td>
-            <td class="kpi-cell" style="width: 25%;">
+            <td class="kpi-cell" style="width: 33.33%;">
                 <div class="kpi-label">Taxes / Levies</div>
                 <div class="kpi-val">{{ number_format($stats['total_tax']) }} UGX</div>
-            </td>
-            <td class="kpi-cell" style="width: 25%;">
-                <div class="kpi-label">Outstanding Deficit</div>
-                <div class="kpi-val" style="color: #E11D48;">{{ number_format($stats['outstanding_deficit']) }} UGX</div>
             </td>
         </tr>
     </table>
@@ -94,7 +91,7 @@
     </table>
 
     <div class="footer">
-        Nafisa Hostel Management System &bull; Standalone Executive Ledger &bull; Kampala, Uganda
+        Cyclemat Hostel | Makerere Kikoni | Tel: Fatuma 0774067242 / 0702368032 | Fatumaalibarakadobo@gmail.com
     </div>
 </body>
 </html>

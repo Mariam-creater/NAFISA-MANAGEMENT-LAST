@@ -14,7 +14,7 @@
 <body>
     <div class="card">
         <div class="header">
-            <div class="title">NAFISA HOSTEL</div>
+            <div class="title">CYCLEMAT HOSTEL</div>
             <div style="font-size: 12px; color: #DB2777; font-weight: 600;">Payment Acknowledgment &amp; Receipt</div>
         </div>
         <p>Dear <strong>{{ $payment->tenant->full_name }}</strong>,</p>
@@ -43,8 +43,8 @@
         <p>If you have any questions, feel free to contact hostel administration.</p>
 
         <div class="footer">
-            Nafisa Hostel Management System &bull; Minimalist Luxury Living<br>
-            Plot 18, University Crescent, Kampala, Uganda
+            Cyclemat Hostel | Makerere Kikoni | Tel: Fatuma 0774067242 / 0702368032<br>
+            Fatumaalibarakadobo@gmail.com
         </div>
     </div>
 </body>

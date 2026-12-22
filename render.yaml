@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: nafisa-management-system
+    name: cyclemat-hostel-management
     runtime: docker
     plan: free
     region: frankfurt
@@ -10,7 +10,27 @@ services:
         value: production
       - key: APP_DEBUG
         value: false
+      - key: APP_NAME
+        value: Cyclemat Hostel
+      - key: APP_KEY
+        sync: false
       - key: DB_CONNECTION
-        value: sqlite
+        value: mysql
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_DATABASE
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSLMODE
+        value: REQUIRED
+      - key: MYSQL_ATTR_SSL_CA
+        value: /etc/ssl/certs/ca-certificates.crt
+      - key: BACKUP_MAIL_TO
+        value: Fatumaalibarakadobo@gmail.com
       - key: LOG_CHANNEL
         value: stderr

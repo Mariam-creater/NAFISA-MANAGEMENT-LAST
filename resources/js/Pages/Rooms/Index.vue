@@ -4,23 +4,32 @@
       <!-- Title & Summary Strip -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 class="text-2xl font-black text-slate-900 tracking-tight">Rooms &amp; Units</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Floor layout for Block A &amp; Block B</p>
+          <h2 class="text-2xl font-black text-slate-900 tracking-tight">Rooms &amp; Units Registry</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Cyclemat Hostel &bull; Register, edit, and monitor live room availability</p>
         </div>
 
-        <!-- Legend Pills -->
-        <div class="flex flex-wrap items-center gap-2.5 text-xs bg-white px-3.5 py-2 rounded-2xl border border-pink-100 shadow-xs">
-          <div class="flex items-center space-x-1.5">
-            <span class="w-3 h-3 rounded-md bg-white border-2 border-dashed border-pink-300"></span>
-            <span class="text-slate-600 font-medium">Vacant ({{ stats.vacant }})</span>
-          </div>
-          <div class="flex items-center space-x-1.5">
-            <span class="w-3 h-3 rounded-md bg-pink-600"></span>
-            <span class="text-slate-600 font-medium">Occupied ({{ stats.occupied }})</span>
-          </div>
-          <div class="flex items-center space-x-1.5">
-            <span class="w-3 h-3 rounded-md bg-slate-300"></span>
-            <span class="text-slate-600 font-medium">Maintenance ({{ stats.maintenance }})</span>
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            @click="showCreateModal = true"
+            class="px-4 py-2.5 bg-gradient-to-r from-pink-500 via-rose-500 to-pink-600 hover:from-pink-600 hover:to-rose-600 text-white text-xs font-bold rounded-xl shadow-glam transition-all active:scale-95 flex items-center space-x-1.5"
+          >
+            <span>+ Register Rooms</span>
+          </button>
+
+          <!-- Legend Pills -->
+          <div class="flex flex-wrap items-center gap-2.5 text-xs bg-white px-3.5 py-2 rounded-2xl border border-pink-100 shadow-xs">
+            <div class="flex items-center space-x-1.5">
+              <span class="w-3 h-3 rounded-md bg-white border-2 border-dashed border-pink-300"></span>
+              <span class="text-slate-600 font-medium">Vacant ({{ stats.vacant }})</span>
+            </div>
+            <div class="flex items-center space-x-1.5">
+              <span class="w-3 h-3 rounded-md bg-pink-600"></span>
+              <span class="text-slate-600 font-medium">Occupied ({{ stats.occupied }})</span>
+            </div>
+            <div class="flex items-center space-x-1.5">
+              <span class="w-3 h-3 rounded-md bg-slate-300"></span>
+              <span class="text-slate-600 font-medium">Maintenance ({{ stats.maintenance }})</span>
+            </div>
           </div>
         </div>
       </div>
@@ -43,10 +52,10 @@
         </button>
       </div>
 
-      <!-- Building Grid: Floor by Floor (Floor 6 down to Floor 1) -->
+      <!-- Building Grid: Floor by Floor -->
       <div class="space-y-6">
         <div
-          v-for="floor in [6, 5, 4, 3, 2, 1]"
+          v-for="floor in availableFloors"
           :key="floor"
           class="bg-white/80 backdrop-blur-md rounded-2xl border border-pink-100 p-5 shadow-glam"
         >
@@ -138,6 +147,14 @@
         :room="selectedRoom"
         @close="showModal = false"
       />
+
+      <!-- Room Create / Bulk Register Modal -->
+      <RoomCreateModal
+        :show="showCreateModal"
+        :blocks="blocks"
+        :default-block-id="selectedBlockId"
+        @close="showCreateModal = false"
+      />
     </div>
   </AppLayout>
 </template>
@@ -146,6 +163,7 @@
 import { ref, computed } from 'vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import RoomEditModal from '@/Components/RoomEditModal.vue';
+import RoomCreateModal from '@/Components/RoomCreateModal.vue';
 
 const props = defineProps({
   blocks: Array,
@@ -155,9 +173,22 @@ const props = defineProps({
 const selectedBlockId = ref(props.blocks?.[0]?.id ?? 1);
 const selectedRoom = ref(null);
 const showModal = ref(false);
+const showCreateModal = ref(false);
 
 const currentBlock = computed(() => {
   return props.blocks?.find(b => b.id === selectedBlockId.value);
+});
+
+const availableFloors = computed(() => {
+  const roomFloors = (currentBlock.value?.rooms || []).map(r => r.floor_number);
+  const maxFloor = Math.max(6, ...roomFloors, 1);
+  const floors = [];
+  for (let f = maxFloor; f >= 1; f--) {
+    if (roomFloors.includes(f) || f <= 6) {
+      floors.push(f);
+    }
+  }
+  return floors;
 });
 
 function getRoomsForFloor(floor) {
