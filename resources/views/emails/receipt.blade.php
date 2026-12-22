@@ -26,8 +26,16 @@
                 <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #0F172A;">{{ $payment->receipt_serial_no }}</td>
             </tr>
             <tr style="border-bottom: 1px solid #F1F5F9;">
+                <td style="padding: 8px 0; color: #64748B;">Billing Month:</td>
+                <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #0F172A;">{{ $payment->billing_month_label }}</td>
+            </tr>
+            <tr style="border-bottom: 1px solid #F1F5F9;">
                 <td style="padding: 8px 0; color: #64748B;">Amount Received:</td>
                 <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #DB2777; font-size: 16px;">{{ number_format($payment->amount_received) }} UGX</td>
+            </tr>
+            <tr style="border-bottom: 1px solid #F1F5F9;">
+                <td style="padding: 8px 0; color: #64748B;">Balance Remaining:</td>
+                <td style="padding: 8px 0; text-align: right; font-weight: bold; color: {{ $payment->balance_remaining > 0 ? '#E11D48' : '#10B981' }};">{{ number_format($payment->balance_remaining) }} UGX</td>
             </tr>
             <tr style="border-bottom: 1px solid #F1F5F9;">
                 <td style="padding: 8px 0; color: #64748B;">Payment Date:</td>
@@ -37,6 +45,12 @@
                 <td style="padding: 8px 0; color: #64748B;">Payment Mode:</td>
                 <td style="padding: 8px 0; text-align: right; text-transform: uppercase; color: #0F172A;">{{ str_replace('_', ' ', $payment->payment_method) }}</td>
             </tr>
+            @if(!empty($payment->notes))
+            <tr style="border-bottom: 1px solid #F1F5F9;">
+                <td style="padding: 8px 0; color: #64748B;">Note / Ref:</td>
+                <td style="padding: 8px 0; text-align: right; color: #475569;">{{ $payment->notes }}</td>
+            </tr>
+            @endif
         </table>
 
         <p>Your official vector PDF receipt is attached to this email for your records.</p>

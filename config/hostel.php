@@ -10,5 +10,6 @@ return [
     'phone' => env('HOSTEL_PHONE', '0774067242 / 0702368032'),
     'email' => env('HOSTEL_EMAIL', 'Fatumaalibarakadobo@gmail.com'),
     'backup_email' => env('BACKUP_MAIL_TO', 'Fatumaalibarakadobo@gmail.com'),
+    'cron_secret' => env('CRON_SECRET'),
     'receipt_banner' => 'Cyclemat Hostel | Makerere Kikoni | Tel: Fatuma 0774067242 / 0702368032 | Fatumaalibarakadobo@gmail.com',
 ];

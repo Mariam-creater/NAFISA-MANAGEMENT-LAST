@@ -14,6 +14,23 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login')->middl
 Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+// Secure HTTP Cron Endpoint for Render Free Plan (external cron services like cron-job.org)
+Route::get('/cron/rent-reminders', function (\Illuminate\Http\Request $request, \App\Services\NotificationService $notificationService) {
+    $expectedToken = config('hostel.cron_secret');
+    $providedToken = $request->query('token') ?: $request->header('X-Cron-Token');
+
+    if (empty($expectedToken) || empty($providedToken) || !hash_equals((string) $expectedToken, (string) $providedToken)) {
+        return response()->json(['error' => 'Unauthorized cron token.'], 403);
+    }
+
+    $summary = $notificationService->sendThreeDayRentReminders();
+
+    return response()->json([
+        'status' => 'ok',
+        'summary' => $summary,
+    ]);
+})->name('cron.rent-reminders');
+
 // Protected Routes (require auth)
 Route::middleware('auth')->group(function () {
 

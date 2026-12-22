@@ -166,6 +166,17 @@
                 <!-- Actions -->
                 <td class="px-6 py-3.5 whitespace-nowrap text-right space-x-2">
                   <a
+                    v-if="p.whatsapp_receipt_url"
+                    :href="p.whatsapp_receipt_url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 rounded-lg text-xs font-bold shadow-xs transition-colors space-x-1"
+                    title="Send Receipt on WhatsApp (1-Click)"
+                  >
+                    <span>WhatsApp</span>
+                  </a>
+
+                  <a
                     :href="`/payments/${p.id}/receipt`"
                     target="_blank"
                     class="inline-flex items-center px-2.5 py-1 bg-white hover:bg-pink-50 border border-pink-200 text-pink-700 rounded-lg text-xs font-semibold shadow-xs transition-colors space-x-1"
@@ -178,10 +189,10 @@
                   <button
                     @click="resendReceipt(p)"
                     class="inline-flex items-center px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 rounded-lg text-xs font-semibold shadow-xs transition-colors space-x-1"
-                    title="Re-dispatch to Email, WhatsApp, and SMS"
+                    title="Re-dispatch Email & WhatsApp Notification"
                   >
                     <Send class="w-3 h-3 text-pink-500" />
-                    <span>Dispatch</span>
+                    <span>Email</span>
                   </button>
                 </td>
               </tr>

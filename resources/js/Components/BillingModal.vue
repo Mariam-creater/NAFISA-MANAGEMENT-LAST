@@ -351,18 +351,32 @@
               </label>
             </div>
 
-            <!-- Download Only Checkbox -->
-            <div class="pt-1.5 border-t border-pink-50 flex items-center space-x-2 text-[11px] text-slate-500">
-              <input
-                id="downloadOnly"
-                type="checkbox"
-                v-model="downloadOnly"
-                @change="handleDownloadOnlyChange"
-                class="rounded text-pink-600 focus:ring-pink-300 w-3.5 h-3.5"
-              />
-              <label for="downloadOnly" class="cursor-pointer">
-                Download / Print PDF only (do not send online dispatches)
-              </label>
+            <!-- Download Only & Auto-Open WhatsApp Toggles -->
+            <div class="pt-1.5 border-t border-pink-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11px] text-slate-500">
+              <div class="flex items-center space-x-2">
+                <input
+                  id="downloadOnly"
+                  type="checkbox"
+                  v-model="downloadOnly"
+                  @change="handleDownloadOnlyChange"
+                  class="rounded text-pink-600 focus:ring-pink-300 w-3.5 h-3.5"
+                />
+                <label for="downloadOnly" class="cursor-pointer">
+                  Download / Print PDF only
+                </label>
+              </div>
+              <div class="flex items-center space-x-2 text-emerald-700 font-medium">
+                <input
+                  id="autoOpenWhatsApp"
+                  type="checkbox"
+                  v-model="autoOpenWhatsApp"
+                  :disabled="downloadOnly"
+                  class="rounded text-emerald-600 focus:ring-emerald-300 w-3.5 h-3.5"
+                />
+                <label for="autoOpenWhatsApp" class="cursor-pointer">
+                  Auto-open WhatsApp after saving
+                </label>
+              </div>
             </div>
           </div>
 
@@ -458,8 +472,46 @@
             </div>
           </div>
 
-          <!-- Primary Actions (Open / Print PDF) -->
+          <!-- Delivery Status Badges -->
+          <div v-if="issuedReceipt.delivery_status" class="flex flex-wrap items-center justify-center gap-2 text-[11px]">
+            <span
+              v-if="issuedReceipt.delivery_status.email === true"
+              class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold"
+            >
+              &check; Email Receipt Sent
+            </span>
+            <span
+              v-else-if="issuedReceipt.delivery_status.email === false"
+              class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold"
+            >
+              ! Email Failed (Receipt Saved)
+            </span>
+            <span
+              v-if="issuedReceipt.delivery_status.whatsapp_mode === 'api'"
+              class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold"
+            >
+              &check; WhatsApp Sent Automatically
+            </span>
+            <span
+              v-else-if="issuedReceipt.whatsapp_receipt_url || issuedReceipt.delivery_status.whatsapp_url"
+              class="px-2.5 py-1 rounded-full bg-green-50 text-green-700 border border-green-200 font-semibold"
+            >
+              &check; WhatsApp Ready (1-Click)
+            </span>
+          </div>
+
+          <!-- Primary Actions (WhatsApp + Open / Print PDF) -->
           <div class="space-y-2 pt-2">
+            <a
+              v-if="issuedReceipt.whatsapp_receipt_url || issuedReceipt.delivery_status?.whatsapp_url"
+              :href="issuedReceipt.whatsapp_receipt_url || issuedReceipt.delivery_status?.whatsapp_url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="block w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all active:scale-95 text-center"
+            >
+              Send Receipt on WhatsApp &rarr;
+            </a>
+
             <a
               :href="`/payments/${issuedReceipt.id}/receipt`"
               target="_blank"
@@ -501,6 +553,7 @@ const errors = ref({});
 const issuedReceipt = ref(null);
 const paymentType = ref('full');
 const downloadOnly = ref(false);
+const autoOpenWhatsApp = ref(false);
 
 const form = ref({
   tenant_id: '',
@@ -671,6 +724,10 @@ function submitPayment() {
       if (newPay) {
         issuedReceipt.value = newPay;
         window.open(`/payments/${newPay.id}/receipt`, '_blank');
+        const waUrl = newPay.whatsapp_receipt_url || newPay.delivery_status?.whatsapp_url;
+        if (autoOpenWhatsApp.value && waUrl && newPay.delivery_status?.whatsapp_mode !== 'api') {
+          window.open(waUrl, '_blank', 'noopener,noreferrer');
+        }
       } else {
         emit('close');
       }

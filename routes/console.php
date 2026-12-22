@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Schedule;
 
 // Schedule automated 3-day rent due alerts daily at 08:30 AM
-Schedule::command('hostel:send-reminders')
+Schedule::command('tenants:send-rent-reminders')
     ->dailyAt('08:30')
     ->withoutOverlapping()
     ->runInBackground();

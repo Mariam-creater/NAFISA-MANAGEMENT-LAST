@@ -6,7 +6,9 @@ use App\Models\Room;
 use App\Models\Tenant;
 use App\Models\Payment;
 use App\Models\Block;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 use Carbon\Carbon;
@@ -14,8 +16,18 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, NotificationService $notificationService): Response
     {
+        // Render Free Plan fallback: automatically run 3-day rent reminders once per day when Dashboard is opened
+        try {
+            $cacheKey = 'rent_reminders_ran_' . Carbon::today()->toDateString();
+            if (Cache::add($cacheKey, true, Carbon::now()->endOfDay())) {
+                $notificationService->sendThreeDayRentReminders();
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Dashboard daily rent reminder check skipped: ' . $e->getMessage());
+        }
+
         $now = Carbon::now();
         $startOfMonth = $now->copy()->startOfMonth()->toDateString();
         $endOfMonth = $now->copy()->endOfMonth()->toDateString();

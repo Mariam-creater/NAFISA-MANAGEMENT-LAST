@@ -45,6 +45,7 @@ class Payment extends Model
         'formatted_balance',
         'is_partial',
         'billing_month_label',
+        'whatsapp_receipt_url',
     ];
 
     protected static function booted(): void
@@ -123,6 +124,13 @@ class Payment extends Model
                     ? \Illuminate\Support\Carbon::parse($this->payment_date)->format('F Y')
                     : date('F Y');
             }
+        );
+    }
+
+    protected function whatsappReceiptUrl(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => app(\App\Services\NotificationService::class)->buildReceiptWhatsAppUrl($this)
         );
     }
 }

@@ -158,23 +158,35 @@ class PaymentController extends Controller
         // Generate vector-sharp PDF receipt and save to storage/app/public/receipts/YYYY/
         $pdfPath = $receiptService->generateAndSavePdf($payment);
 
-        // Automated multi-channel dispatch
-        $channels = $validated['dispatch_channels'] ?? [];
-        if (!empty($channels)) {
-            $notificationService->dispatchReceipt($payment, $channels);
-        }
+        // Automated multi-channel dispatch (Email + WhatsApp API or zero-cost wa.me link)
+        $channels = $validated['dispatch_channels'] ?? ['email', 'whatsapp'];
+        $dispatchResult = $notificationService->dispatchReceipt($payment, $channels);
 
         $payment->loadMissing(['tenant', 'room.block']);
+        $payment->setAttribute('delivery_status', $dispatchResult);
         $tenantName = $payment->tenant?->full_name ?? 'Resident';
         $paidFormatted = number_format($payment->amount_received);
 
+        $deliveryNotes = [];
+        if ($dispatchResult['email'] === true) {
+            $deliveryNotes[] = 'Email receipt sent';
+        } elseif ($dispatchResult['email'] === false) {
+            $deliveryNotes[] = 'Email failed (receipt saved)';
+        }
+        if ($dispatchResult['whatsapp_mode'] === 'api') {
+            $deliveryNotes[] = 'WhatsApp sent via API';
+        } elseif (!empty($dispatchResult['whatsapp_url'])) {
+            $deliveryNotes[] = 'WhatsApp link ready';
+        }
+        $deliverySuffix = !empty($deliveryNotes) ? ' [' . implode(' • ', $deliveryNotes) . ']' : '';
+
         if ($payment->balance_remaining === 0) {
             $title = 'Payment Recorded Successfully';
-            $description = "Payment of {$paidFormatted} UGX received for {$tenantName}. Rent settled in full.";
+            $description = "Payment of {$paidFormatted} UGX received for {$tenantName}. Rent settled in full.{$deliverySuffix}";
         } else {
             $deficitFormatted = number_format($payment->balance_remaining);
             $title = 'Partial Payment Processed';
-            $description = "Payment of {$paidFormatted} UGX recorded. Outstanding balance: {$deficitFormatted} UGX.";
+            $description = "Payment of {$paidFormatted} UGX recorded. Outstanding balance: {$deficitFormatted} UGX.{$deliverySuffix}";
         }
 
         return redirect()->back()->with([
