@@ -44,7 +44,14 @@ class ReceiptService
 
         $pdf = Pdf::loadView('receipts.pdf', [
             'payment' => $payment,
-        ])->setPaper('a4', 'portrait');
+        ])
+            ->setOption([
+                'isRemoteEnabled' => false,
+                'isHtml5ParserEnabled' => true,
+                'dpi' => 96,
+                'defaultFont' => 'Helvetica',
+            ])
+            ->setPaper('a4', 'portrait');
 
         return $pdf->output();
     }

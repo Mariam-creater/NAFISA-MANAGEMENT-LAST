@@ -2,6 +2,29 @@
 
 use Illuminate\Support\Str;
 
+$resolveMysqlSslCa = static function (): ?string {
+    $configured = env('MYSQL_ATTR_SSL_CA');
+    if (is_string($configured) && $configured !== '' && file_exists($configured)) {
+        return $configured;
+    }
+
+    if (!env('DB_SSLMODE') && !$configured) {
+        return null;
+    }
+
+    foreach ([
+        '/etc/ssl/certs/ca-certificates.crt', // Linux Docker / Render
+        '/etc/ssl/cert.pem',                  // macOS system CA bundle
+        '/opt/homebrew/etc/openssl@3/cert.pem',
+    ] as $candidate) {
+        if (file_exists($candidate)) {
+            return $candidate;
+        }
+    }
+
+    return is_string($configured) && $configured !== '' ? $configured : null;
+};
+
 return [
 
     /*
@@ -58,7 +81,7 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA', env('DB_SSLMODE') ? '/etc/ssl/certs/ca-certificates.crt' : null),
+                PDO::MYSQL_ATTR_SSL_CA => $resolveMysqlSslCa(),
                 PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT') !== null
                     ? filter_var(env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT'), FILTER_VALIDATE_BOOLEAN)
                     : null,
@@ -81,7 +104,7 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA', env('DB_SSLMODE') ? '/etc/ssl/certs/ca-certificates.crt' : null),
+                PDO::MYSQL_ATTR_SSL_CA => $resolveMysqlSslCa(),
                 PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT') !== null
                     ? filter_var(env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT'), FILTER_VALIDATE_BOOLEAN)
                     : null,

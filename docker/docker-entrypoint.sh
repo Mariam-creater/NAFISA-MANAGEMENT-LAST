@@ -45,11 +45,9 @@ php artisan migrate --force --no-interaction
 echo "==> [Entrypoint] Ensuring admin account exists..."
 php artisan db:seed --class=AdminUserSeeder --force --no-interaction || true
 
-# Cache config, routes, and views for optimal production performance
-echo "==> [Entrypoint] Caching config, routes, and views..."
-php artisan config:cache || true
-php artisan route:cache || true
-php artisan view:cache || true
+# Cache config, routes, views, and events for optimal production performance
+echo "==> [Entrypoint] Optimizing Laravel caches..."
+php artisan optimize || true
 
 echo "==> [Entrypoint] Starting FrankenPHP on port ${PORT:-80}..."
 exec frankenphp run --config /etc/caddy/Caddyfile

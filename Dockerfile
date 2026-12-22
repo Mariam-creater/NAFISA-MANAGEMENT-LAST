@@ -43,9 +43,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     gd \
     opcache
 
-# Use production php.ini & enable OPcache for high-speed FrankenPHP execution
+# Use production php.ini, cap memory_limit & tune lightweight OPcache for 512MB RAM (Render Free Plan)
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
-    && printf "opcache.enable=1\nopcache.memory_consumption=128\nopcache.interned_strings_buffer=16\nopcache.max_accelerated_files=20000\nopcache.validate_timestamps=0\nopcache.jit=1255\nopcache.jit_buffer_size=64M\n" > /usr/local/etc/php/conf.d/opcache.ini
+    && printf "memory_limit=128M\nupload_max_filesize=20M\npost_max_size=25M\nmax_execution_time=60\n" > /usr/local/etc/php/conf.d/memory.ini \
+    && printf "opcache.enable=1\nopcache.memory_consumption=64\nopcache.interned_strings_buffer=8\nopcache.max_accelerated_files=4000\nopcache.validate_timestamps=0\nopcache.jit=0\n" > /usr/local/etc/php/conf.d/opcache.ini
 
 # Copy composer binary from vendor stage
 COPY --from=vendor /usr/bin/composer /usr/bin/composer
@@ -82,6 +83,8 @@ RUN setcap -r /usr/local/bin/frankenphp || true
 
 ENV APP_ENV=production
 ENV APP_DEBUG=false
+ENV SESSION_DRIVER=cookie
+ENV CACHE_STORE=file
 ENV LOG_CHANNEL=stderr
 
 EXPOSE 80
