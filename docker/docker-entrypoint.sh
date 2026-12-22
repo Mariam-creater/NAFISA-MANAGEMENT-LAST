@@ -41,6 +41,10 @@ php artisan storage:link --no-interaction || true
 echo "==> [Entrypoint] Running non-destructive database migrations..."
 php artisan migrate --force --no-interaction
 
+# Ensure authorized admin login account exists (safe updateOrInsert on users table only)
+echo "==> [Entrypoint] Ensuring admin account exists..."
+php artisan db:seed --class=AdminUserSeeder --force --no-interaction || true
+
 # Cache config, routes, and views for optimal production performance
 echo "==> [Entrypoint] Caching config, routes, and views..."
 php artisan config:cache || true

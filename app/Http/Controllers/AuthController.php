@@ -21,12 +21,7 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        $allowedEmails = [
-            'fatumaalibarakadobo@gmail.com',
-            'fatumaalibarakadubo@gmail.com',
-        ];
-
-        if (!in_array(strtolower($credentials['email']), $allowedEmails, true)) {
+        if (strtolower($credentials['email']) !== 'fatumaalibarakadobo@gmail.com') {
             return back()->withErrors(['email' => 'Access denied. Only the authorized admin can log in.']);
         }
 
