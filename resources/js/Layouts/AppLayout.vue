@@ -22,15 +22,11 @@
         <span>{{ currentDate }}</span>
       </div>
 
-      <!-- System Health Pills (SQLite + Last Backup) -->
+      <!-- Backup Status Pill -->
       <div class="flex items-center space-x-2 text-[11px] app-no-drag">
-        <div class="flex items-center space-x-1.5 bg-emerald-50 border border-emerald-200/60 text-emerald-700 px-2 py-0.5 rounded-full font-medium" title="Database Engine Active">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
-          <span>{{ $page.props.system?.database ?? 'MySQL (Active)' }}</span>
-        </div>
-        <div class="flex items-center space-x-1.5 bg-pink-50 border border-pink-200/60 text-pink-700 px-2 py-0.5 rounded-full font-medium" :title="'Last Gmail Cloud Backup: ' + $page.props.system?.lastBackup">
+        <div class="flex items-center space-x-1.5 bg-pink-50 border border-pink-200/60 text-pink-700 px-2.5 py-0.5 rounded-full font-medium">
           <Cloud class="w-3 h-3 text-pink-500" />
-          <span>Backup: {{ $page.props.system?.lastBackup ?? 'Active' }}</span>
+          <span>Last Backup: {{ $page.props.system?.lastBackup ?? 'Pending' }}</span>
         </div>
       </div>
     </header>
@@ -169,18 +165,8 @@
             class="w-full flex items-center justify-center space-x-2 py-2.5 px-3 bg-gradient-to-r from-pink-500 via-rose-500 to-pink-600 hover:from-pink-600 hover:to-rose-700 text-white font-bold text-xs rounded-xl shadow-glam transition-all active:scale-95 mb-3"
           >
             <Download class="w-4 h-4" />
-            <span>{{ isInstalled ? 'Application Installed ✓' : 'Install Mobile App' }}</span>
+            <span>{{ isInstalled ? 'App Installed ✓' : 'Install App' }}</span>
           </button>
-
-          <div class="bg-white/90 border border-pink-100 rounded-xl p-3 shadow-xs mb-3">
-            <div class="flex items-center justify-between text-xs mb-1">
-              <span class="text-slate-500 font-medium text-[11px]">System Status</span>
-              <span class="text-emerald-700 font-bold text-[10px] flex items-center bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1.5 animate-pulse"></span> Online
-              </span>
-            </div>
-            <p class="text-[10px] text-slate-500">Live cloud backup &amp; MySQL database active.</p>
-          </div>
           <BackupButton :show-timestamp="false" size="sm" class="w-full" />
         </div>
       </aside>

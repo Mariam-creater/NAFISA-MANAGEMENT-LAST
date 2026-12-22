@@ -3,10 +3,7 @@
     <div class="space-y-6 pb-12">
       <!-- Title & Export Buttons -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-2xl font-black text-slate-900 tracking-tight">Financial Reports</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Revenue summaries and exportable ledgers</p>
-        </div>
+        <h2 class="text-2xl font-black text-slate-900 tracking-tight">Reports</h2>
         <div class="flex items-center space-x-3">
           <a
             :href="excelExportUrl"
@@ -73,14 +70,13 @@
         </div>
       </div>
 
-      <!-- 3 Financial KPI Summaries for Selected Window -->
+      <!-- 3 Financial KPI Summaries -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="bg-white/90 p-5 rounded-2xl border border-pink-100 shadow-glam">
           <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Total Invoiced</span>
           <div class="text-xl font-black text-slate-900 font-mono mt-2">
             {{ formatUGX(stats.total_invoiced) }}
           </div>
-          <span class="text-[11px] text-slate-500 mt-1 block">Accumulated billing records</span>
         </div>
 
         <div class="bg-white/90 p-5 rounded-2xl border border-pink-100 shadow-glam">
@@ -88,38 +84,33 @@
           <div class="text-xl font-black text-pink-700 font-mono mt-2">
             {{ formatUGX(stats.total_collected) }}
           </div>
-          <span class="text-[11px] text-emerald-600 font-semibold mt-1 block">Deposits confirmed</span>
         </div>
 
         <div class="bg-white/90 p-5 rounded-2xl border border-pink-100 shadow-glam">
-          <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Taxes &amp; Levies</span>
+          <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Taxes</span>
           <div class="text-xl font-black text-slate-700 font-mono mt-2">
             {{ formatUGX(stats.total_tax) }}
           </div>
-          <span class="text-[11px] text-slate-500 mt-1 block">Statutory contributions</span>
         </div>
       </div>
 
-      <!-- Transactions Ledger for Window -->
+      <!-- Transactions Table -->
       <div class="bg-white/95 rounded-2xl border border-pink-100 shadow-glam overflow-hidden">
         <div class="p-5 border-b border-pink-100/80 flex items-center justify-between">
-          <div>
-            <h3 class="text-sm font-bold text-slate-900 tracking-tight">Window Transactions Detail</h3>
-            <p class="text-[11px] text-slate-500 mt-0.5">Showing {{ payments.length }} transactions for: {{ dateRangeLabel }}</p>
-          </div>
+          <h3 class="text-sm font-bold text-slate-900 tracking-tight">Transactions ({{ payments.length }}) &bull; {{ dateRangeLabel }}</h3>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs text-slate-600">
             <thead class="bg-pink-50/60 text-slate-500 uppercase font-bold text-[10px] tracking-wider border-b border-pink-100">
               <tr>
-                <th class="px-6 py-3.5">Serial No</th>
+                <th class="px-6 py-3.5">Receipt #</th>
                 <th class="px-4 py-3.5">Date</th>
-                <th class="px-4 py-3.5">Resident Name</th>
-                <th class="px-4 py-3.5">Unit</th>
+                <th class="px-4 py-3.5">Tenant</th>
+                <th class="px-4 py-3.5">Room</th>
                 <th class="px-4 py-3.5">Method</th>
-                <th class="px-4 py-3.5 text-right">Tax (UGX)</th>
-                <th class="px-6 py-3.5 text-right">Amount (UGX)</th>
+                <th class="px-4 py-3.5 text-right">Tax</th>
+                <th class="px-6 py-3.5 text-right">Amount</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-pink-50">

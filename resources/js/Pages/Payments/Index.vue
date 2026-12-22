@@ -3,10 +3,7 @@
     <div class="space-y-6 pb-12">
       <!-- Title & Action -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-2xl font-black text-slate-900 tracking-tight">Payments &amp; Receipts</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Transaction records and receipts</p>
-        </div>
+        <h2 class="text-2xl font-black text-slate-900 tracking-tight">Payments &amp; Receipts</h2>
         <button
           @click="showBillingModal = true"
           class="px-4 py-2.5 bg-gradient-to-r from-pink-500 via-rose-500 to-pink-600 hover:from-pink-600 hover:to-rose-600 text-white text-xs font-bold rounded-xl shadow-glam transition-all active:scale-95 flex items-center space-x-1.5"
@@ -84,14 +81,14 @@
           <table class="w-full text-left text-xs text-slate-600">
             <thead class="bg-pink-50/60 text-slate-500 uppercase font-bold text-[10px] tracking-wider border-b border-pink-100">
               <tr>
-                <th class="px-6 py-3.5">Serial No</th>
-                <th class="px-4 py-3.5">Billing Month</th>
-                <th class="px-4 py-3.5">Payment Date</th>
-                <th class="px-4 py-3.5">Resident</th>
-                <th class="px-4 py-3.5">Unit Allocation</th>
-                <th class="px-4 py-3.5">Payment Method</th>
-                <th class="px-4 py-3.5 text-right">Paid (UGX)</th>
-                <th class="px-4 py-3.5 text-right">Remaining Balance</th>
+                <th class="px-6 py-3.5">Receipt #</th>
+                <th class="px-4 py-3.5">Month</th>
+                <th class="px-4 py-3.5">Date</th>
+                <th class="px-4 py-3.5">Tenant</th>
+                <th class="px-4 py-3.5">Room</th>
+                <th class="px-4 py-3.5">Method</th>
+                <th class="px-4 py-3.5 text-right">Paid</th>
+                <th class="px-4 py-3.5 text-right">Balance</th>
                 <th class="px-6 py-3.5 text-right">Actions</th>
               </tr>
             </thead>

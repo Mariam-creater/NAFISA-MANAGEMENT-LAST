@@ -7,10 +7,7 @@
       <template v-if="!issuedReceipt">
         <!-- Header -->
         <div class="px-6 py-5 border-b border-pink-100 flex items-center justify-between bg-gradient-to-r from-pink-50/50 to-white">
-          <div>
-            <h3 class="text-base font-extrabold text-slate-900 tracking-tight">Record Rent Payment</h3>
-            <p class="text-xs text-pink-600 font-semibold">Strict block pricing, tax, and automated dispatch</p>
-          </div>
+          <h3 class="text-base font-extrabold text-slate-900 tracking-tight">Record Payment</h3>
           <button
             @click="$emit('close')"
             class="w-8 h-8 rounded-full bg-pink-50 hover:bg-pink-100 text-pink-700 font-bold flex items-center justify-center transition-colors"
@@ -266,13 +263,12 @@
           <!-- Billing Month (Supports Past & Current Months), Payment Date & Method -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label class="block font-semibold text-slate-700 mb-1">Billing Month (Rent For) *</label>
+              <label class="block font-semibold text-slate-700 mb-1">Billing Month *</label>
               <input
                 v-model="form.billing_month"
                 type="month"
                 class="w-full px-3 py-2 rounded-xl border border-pink-100 focus:border-pink-300 outline-none font-medium text-slate-800 transition-all"
               />
-              <p class="mt-0.5 text-[10px] text-slate-400">Any past or current month</p>
             </div>
 
             <div>

@@ -3,17 +3,14 @@
     <div class="space-y-6 pb-12">
       <!-- Title & Summary Strip -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-2xl font-black text-slate-900 tracking-tight">Rooms &amp; Units Registry</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Cyclemat Hostel &bull; Register, edit, and monitor live room availability</p>
-        </div>
+        <h2 class="text-2xl font-black text-slate-900 tracking-tight">Rooms</h2>
 
         <div class="flex flex-wrap items-center gap-3">
           <button
             @click="showCreateModal = true"
             class="px-4 py-2.5 bg-gradient-to-r from-pink-500 via-rose-500 to-pink-600 hover:from-pink-600 hover:to-rose-600 text-white text-xs font-bold rounded-xl shadow-glam transition-all active:scale-95 flex items-center space-x-1.5"
           >
-            <span>+ Register Rooms</span>
+            <span>+ Add Rooms</span>
           </button>
 
           <!-- Legend Pills -->

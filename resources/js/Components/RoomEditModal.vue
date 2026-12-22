@@ -99,10 +99,9 @@
               type="number"
               step="any"
               min="0"
-              placeholder="Leave empty to use base rate"
+              placeholder="Optional custom price"
               class="w-full px-3 py-2 rounded-xl border border-pink-200 bg-white font-mono focus:border-pink-400 outline-none"
             />
-            <p class="text-[10px] text-slate-400 mt-1">If set, overrides default monthly rate for this specific unit.</p>
           </div>
         </div>
 

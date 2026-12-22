@@ -1,19 +1,16 @@
 <template>
   <AppLayout>
     <div class="space-y-6 pb-12">
-      <!-- Header Strip with Tabs & Action -->
+      <!-- Header Strip -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-2xl font-black text-slate-900 tracking-tight">Tenants</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Active residents and 1-year archive</p>
-        </div>
+        <h2 class="text-2xl font-black text-slate-900 tracking-tight">Tenants</h2>
         <div class="flex items-center space-x-3">
           <button
             @click="openRegisterModal"
             class="px-4 py-2.5 bg-gradient-to-r from-pink-500 via-rose-500 to-pink-600 hover:from-pink-600 hover:to-rose-600 text-white text-xs font-bold rounded-xl shadow-glam transition-all duration-200 active:scale-95 flex items-center space-x-1.5"
           >
             <UserPlus class="w-4 h-4" />
-            <span>Register New Resident</span>
+            <span>Add Tenant</span>
           </button>
         </div>
       </div>
@@ -108,11 +105,11 @@
             <table class="w-full text-left text-xs text-slate-600">
               <thead class="bg-pink-50/60 text-slate-500 uppercase font-bold text-[10px] tracking-wider border-b border-pink-100">
                 <tr>
-                  <th class="px-6 py-3.5">Resident</th>
-                  <th class="px-4 py-3.5">Assigned Unit</th>
-                  <th class="px-4 py-3.5">Rent Due Date</th>
-                  <th class="px-4 py-3.5">Pending Balance</th>
-                  <th class="px-4 py-3.5">Countdown</th>
+                  <th class="px-6 py-3.5">Name</th>
+                  <th class="px-4 py-3.5">Room</th>
+                  <th class="px-4 py-3.5">Due Date</th>
+                  <th class="px-4 py-3.5">Balance</th>
+                  <th class="px-4 py-3.5">Status</th>
                   <th class="px-6 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
@@ -235,16 +232,8 @@
         </div>
       </div>
 
-      <!-- TAB 2: 1-YEAR RETENTION ARCHIVE -->
+      <!-- TAB 2: ARCHIVED TENANTS -->
       <div v-else-if="activeTab === 'archived'" class="space-y-4">
-        <div class="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 flex items-start space-x-3 text-xs text-amber-900">
-          <ShieldAlert class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-          <div>
-            <span class="font-bold">1-Year Data Retention Compliance Policy:</span>
-            Checked-out tenant records and lifetime financial ledgers are retained securely for 365 days before permanent automated pruning. You can restore a resident anytime or export their certified historical dossier.
-          </div>
-        </div>
-
         <div class="bg-white/95 rounded-2xl border border-pink-100 shadow-glam overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs text-slate-600">

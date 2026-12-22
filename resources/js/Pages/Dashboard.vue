@@ -1,12 +1,9 @@
 <template>
   <AppLayout>
     <div class="space-y-7 pb-10">
-      <!-- Page Title & Quick Metric Subheading -->
+      <!-- Page Title & Quick Actions -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-2xl font-black text-slate-900 tracking-tight">Dashboard</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Cyclemat Hostel &bull; Makerere Kikoni Operations</p>
-        </div>
+        <h2 class="text-2xl font-black text-slate-900 tracking-tight">Dashboard</h2>
         <div class="flex flex-wrap items-center gap-2">
           <BackupButton :show-timestamp="false" class="shrink-0" />
           <Link
@@ -41,31 +38,22 @@
             <div class="text-2xl font-extrabold text-slate-900 font-mono tracking-tight">
               {{ formatUGX(kpis.collectedThisMonth) }}
             </div>
-            <div class="text-[11px] text-emerald-600 font-semibold mt-1 flex items-center">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>
-              Current Calendar Month
-            </div>
           </div>
         </div>
 
-        <!-- Card 2: Registered Tenants & Receipts This Month -->
+        <!-- Card 2: Tenants -->
         <div class="bg-white/90 backdrop-blur-md rounded-2xl p-5 border border-pink-100 shadow-glam hover:border-pink-300 transition-all duration-300 relative overflow-hidden group">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Registered Tenants</span>
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Tenants</span>
             <span class="p-2 bg-pink-50 text-pink-600 rounded-xl border border-pink-100">
               <TrendingUp class="w-4 h-4" />
             </span>
           </div>
-          <div class="mt-4">
-            <div class="flex items-baseline justify-between">
-              <span class="text-2xl font-black text-pink-700 font-mono">{{ kpis.activeTenantsCount }}</span>
-              <span class="text-[11px] font-semibold text-slate-500 font-mono">
-                {{ kpis.receiptsThisMonth || 0 }} receipts this month
-              </span>
-            </div>
-            <div class="text-[11px] text-slate-500 mt-1.5">
-              Total Units Registered: <strong class="text-slate-800">{{ kpis.totalRooms }}</strong>
-            </div>
+          <div class="mt-4 flex items-baseline justify-between">
+            <span class="text-2xl font-black text-pink-700 font-mono">{{ kpis.activeTenantsCount }}</span>
+            <span class="text-[11px] font-semibold text-slate-500 font-mono">
+              {{ kpis.receiptsThisMonth || 0 }} receipts
+            </span>
           </div>
         </div>
 
@@ -100,33 +88,22 @@
 
       <!-- 2. Visualizations Strip (2 Charts) -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- 12-Month Collected Revenue Trend (Bar Chart - 2 Cols) -->
+        <!-- 12-Month Collected Revenue Trend -->
         <div class="lg:col-span-2 bg-white/95 rounded-2xl p-6 border border-pink-100 shadow-glam">
           <div class="flex items-center justify-between mb-4">
-            <div>
-              <h3 class="text-sm font-bold text-slate-900 tracking-tight">12-Month Rent Collection Trend</h3>
-              <p class="text-[11px] text-slate-500">Actual Rent Collected Across the Last 12 Months</p>
-            </div>
-            <div class="flex items-center space-x-3 text-xs">
-              <div class="flex items-center space-x-1.5">
-                <span class="w-3 h-3 rounded-md bg-pink-600"></span>
-                <span class="text-slate-600 font-medium">Collected</span>
-              </div>
-            </div>
+            <h3 class="text-sm font-bold text-slate-900 tracking-tight">Monthly Rent Collected</h3>
           </div>
           <div class="h-64 relative">
             <canvas ref="barChartCanvas"></canvas>
           </div>
         </div>
 
-        <!-- Occupancy & Block Share (Donut Chart - 1 Col) -->
+        <!-- Occupancy Donut Chart -->
         <div class="bg-white/95 rounded-2xl p-6 border border-pink-100 shadow-glam flex flex-col justify-between">
           <div>
-            <div class="flex items-center justify-between mb-2">
-              <h3 class="text-sm font-bold text-slate-900 tracking-tight">Building Occupancy Share</h3>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-50 text-pink-700 border border-pink-100">Live</span>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-slate-900 tracking-tight">Occupancy</h3>
             </div>
-            <p class="text-[11px] text-slate-500 mb-4">Unit ratio &amp; revenue contribution</p>
             <div class="h-48 relative flex items-center justify-center">
               <canvas ref="donutChartCanvas"></canvas>
             </div>
@@ -203,12 +180,12 @@
           <table class="w-full text-left text-xs text-slate-600">
             <thead class="bg-pink-50/60 text-slate-500 uppercase font-bold text-[10px] tracking-wider border-b border-pink-100">
               <tr>
-                <th class="px-6 py-3.5">Tenant Name</th>
-                <th class="px-4 py-3.5">Assigned Unit</th>
-                <th class="px-4 py-3.5">Rent Due Date</th>
-                <th class="px-4 py-3.5">Monthly UGX</th>
-                <th class="px-4 py-3.5">Countdown</th>
-                <th class="px-6 py-3.5 text-right">Quick Alert</th>
+                <th class="px-6 py-3.5">Name</th>
+                <th class="px-4 py-3.5">Room</th>
+                <th class="px-4 py-3.5">Due Date</th>
+                <th class="px-4 py-3.5">Rent</th>
+                <th class="px-4 py-3.5">Status</th>
+                <th class="px-6 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-pink-50">

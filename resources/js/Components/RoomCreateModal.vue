@@ -3,10 +3,7 @@
     <div class="bg-white rounded-3xl border border-pink-100 shadow-glam-lg w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
       <!-- Header -->
       <div class="px-6 py-5 border-b border-pink-100 flex items-center justify-between bg-gradient-to-r from-pink-50/50 to-white">
-        <div>
-          <h3 class="text-base font-extrabold text-slate-900 tracking-tight">Register Hostel Rooms</h3>
-          <p class="text-xs text-pink-600 font-semibold">Cyclemat Hostel &bull; Add a single room or register in bulk</p>
-        </div>
+        <h3 class="text-base font-extrabold text-slate-900 tracking-tight">Add Rooms</h3>
         <button
           type="button"
           @click="$emit('close')"
