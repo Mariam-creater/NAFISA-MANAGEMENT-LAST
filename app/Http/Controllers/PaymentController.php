@@ -56,10 +56,14 @@ class PaymentController extends Controller
             $query->whereBetween('payment_date', [$startDate, $endDate]);
         }
 
-        $payments = $query->paginate(15)->withQueryString();
+        $payments = $query->paginate(25)->withQueryString();
 
-        // All registered (non-deleted) tenants for intake modal, including previous balance
-        $activeTenants = Tenant::with(['room.block', 'payments' => fn($p) => $p->take(5)])
+        // Lightweight tenant list for payment intake (no heavy payments eager load — uses current_balance)
+        $activeTenants = Tenant::select(['id', 'room_id', 'full_name', 'email', 'whatsapp_number', 'rent_due_date', 'current_balance'])
+            ->with([
+                'room:id,block_id,room_number,floor_number,base_price,custom_price',
+                'room.block:id,name,code,default_monthly_price',
+            ])
             ->orderBy('full_name')
             ->get();
 
@@ -157,54 +161,65 @@ class PaymentController extends Controller
             return $pay;
         });
 
-        // Generate & cache PDF receipt safely (never block receipt creation if disk storage is unavailable)
-        try {
-            $receiptService->generateAndSavePdf($payment);
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning("Receipt disk save skipped for {$payment->receipt_serial_no}: {$e->getMessage()}");
-        }
-
-        // Automated multi-channel dispatch (Email + WhatsApp API or zero-cost wa.me link)
-        $channels = $validated['dispatch_channels'] ?? ['email', 'whatsapp'];
-        try {
-            $dispatchResult = $notificationService->dispatchReceipt($payment, $channels);
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error("Receipt dispatch error for {$payment->receipt_serial_no}: {$e->getMessage()}");
-            $dispatchResult = [
-                'email' => false,
-                'whatsapp' => null,
-                'whatsapp_mode' => 'link',
-                'whatsapp_url' => $notificationService->buildReceiptWhatsAppUrl($payment),
-            ];
-        }
-
+        // Build instant signed PDF & WhatsApp link right away (0ms network wait)
         $payment->loadMissing(['tenant', 'room.block']);
         $tenantName = $payment->tenant?->full_name ?? $payment->tenant_name_snapshot ?? 'Resident';
         $paidFormatted = number_format($payment->amount_received);
+        $whatsappUrl = $notificationService->buildReceiptWhatsAppUrl($payment);
+        $hasWaApi = $notificationService->hasWhatsAppApiConfigured();
+        $channels = $validated['dispatch_channels'] ?? ['email', 'whatsapp'];
+        $willEmail = in_array('email', $channels, true) && !empty($payment->tenant?->email);
+        $willWaApi = in_array('whatsapp', $channels, true) && $hasWaApi && !empty($payment->tenant?->whatsapp_number);
+
+        // Defer PDF disk save + Email PDF attachment + WhatsApp API delivery until AFTER HTTP response is sent
+        $paymentId = $payment->id;
+        defer(function () use ($paymentId, $channels, $receiptService, $notificationService) {
+            $freshPayment = Payment::with(['tenant', 'room.block'])->find($paymentId);
+            if (!$freshPayment) {
+                return;
+            }
+            try {
+                $receiptService->generateAndSavePdf($freshPayment);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("Deferred PDF save skipped for {$freshPayment->receipt_serial_no}: {$e->getMessage()}");
+            }
+            if (!empty($channels)) {
+                try {
+                    $notificationService->dispatchReceipt($freshPayment, $channels);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error("Deferred receipt dispatch failed for {$freshPayment->receipt_serial_no}: {$e->getMessage()}");
+                }
+            }
+        });
+
+        $deliveryStatus = [
+            'email' => $willEmail ? true : null,
+            'whatsapp' => ($willWaApi || $whatsappUrl) ? true : null,
+            'whatsapp_mode' => $willWaApi ? 'api' : ($whatsappUrl ? 'link' : null),
+            'whatsapp_url' => $whatsappUrl,
+        ];
 
         $deliveryNotes = [];
-        if (($dispatchResult['email'] ?? null) === true) {
-            $deliveryNotes[] = 'Email receipt sent';
-        } elseif (($dispatchResult['email'] ?? null) === false) {
-            $deliveryNotes[] = 'Email failed (receipt saved)';
+        if ($willEmail) {
+            $deliveryNotes[] = 'PDF email queued';
         }
-        if (($dispatchResult['whatsapp_mode'] ?? null) === 'api') {
-            $deliveryNotes[] = 'WhatsApp sent via API';
-        } elseif (!empty($dispatchResult['whatsapp_url'])) {
-            $deliveryNotes[] = 'WhatsApp link ready';
+        if ($willWaApi) {
+            $deliveryNotes[] = 'WhatsApp PDF sending';
+        } elseif ($whatsappUrl) {
+            $deliveryNotes[] = 'WhatsApp PDF ready';
         }
         $deliverySuffix = !empty($deliveryNotes) ? ' [' . implode(' • ', $deliveryNotes) . ']' : '';
 
         if ($payment->balance_remaining === 0) {
             $title = 'Payment Recorded Successfully';
-            $description = "Payment of {$paidFormatted} UGX received for {$tenantName}. Rent settled in full.{$deliverySuffix}";
+            $description = "Payment of {$paidFormatted} UGX received for {$tenantName}.{$deliverySuffix}";
         } else {
             $deficitFormatted = number_format($payment->balance_remaining);
             $title = 'Partial Payment Processed';
-            $description = "Payment of {$paidFormatted} UGX recorded. Outstanding balance: {$deficitFormatted} UGX.{$deliverySuffix}";
+            $description = "Payment of {$paidFormatted} UGX recorded. Balance: {$deficitFormatted} UGX.{$deliverySuffix}";
         }
 
-        // Plain serializable payload for reliable session flash delivery to BillingModal
+        // Plain serializable payload for instant Receipt Ready modal
         $newPaymentPayload = [
             'id' => $payment->id,
             'receipt_serial_no' => $payment->receipt_serial_no,
@@ -216,8 +231,8 @@ class PaymentController extends Controller
             'tenant' => [
                 'full_name' => $tenantName,
             ],
-            'whatsapp_receipt_url' => $dispatchResult['whatsapp_url'] ?? $notificationService->buildReceiptWhatsAppUrl($payment),
-            'delivery_status' => $dispatchResult,
+            'whatsapp_receipt_url' => $whatsappUrl,
+            'delivery_status' => $deliveryStatus,
         ];
 
         return redirect()->back()->with([

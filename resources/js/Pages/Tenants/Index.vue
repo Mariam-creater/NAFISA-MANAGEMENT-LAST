@@ -27,7 +27,7 @@
           ]"
         >
           <Users class="w-4 h-4" />
-          <span>Registered Tenants ({{ activeTenants.length }})</span>
+          <span>Registered Tenants ({{ activeTenants?.total ?? activeTenantRows.length }})</span>
         </button>
 
         <button
@@ -115,7 +115,7 @@
               </thead>
               <tbody class="divide-y divide-pink-50">
                 <tr
-                  v-for="t in activeTenants"
+                  v-for="t in activeTenantRows"
                   :key="t.id"
                   class="hover:bg-pink-50/20 transition-colors"
                 >
@@ -214,7 +214,7 @@
                   </td>
                 </tr>
 
-                <tr v-if="activeTenants.length === 0">
+                <tr v-if="activeTenantRows.length === 0">
                   <td colspan="6" class="px-6 py-12 text-center text-slate-400">
                     No registered tenants match the selected filters.
                     <button
@@ -228,6 +228,27 @@
                 </tr>
               </tbody>
             </table>
+          </div>
+
+          <!-- Pagination Controls -->
+          <div v-if="activeTenants?.links && activeTenants.links.length > 3" class="px-6 py-3.5 border-t border-pink-100 flex items-center justify-between text-xs">
+            <div class="text-[11px] text-slate-500">
+              Showing {{ activeTenants.from }} to {{ activeTenants.to }} of {{ activeTenants.total }} tenants
+            </div>
+            <div class="flex items-center space-x-1">
+              <Link
+                v-for="(link, i) in activeTenants.links"
+                :key="i"
+                :href="link.url || '#'"
+                :class="[
+                  link.active ? 'bg-pink-600 text-white font-bold' : 'bg-white text-slate-600 hover:bg-pink-50',
+                  !link.url ? 'opacity-40 cursor-not-allowed' : '',
+                  'px-2.5 py-1 rounded-lg border border-pink-100 text-xs transition-colors'
+                ]"
+              >
+                {{ formatPaginationLabel(link.label) }}
+              </Link>
+            </div>
           </div>
         </div>
       </div>
@@ -274,7 +295,7 @@
                     </span>
                   </td>
                   <td class="px-4 py-3.5 whitespace-nowrap font-mono font-bold text-slate-700">
-                    {{ t.payments?.length || 0 }} receipts
+                    {{ t.payments_count ?? t.payments?.length ?? 0 }} receipts
                   </td>
                   <td class="px-6 py-3.5 whitespace-nowrap text-right space-x-2">
                     <a
@@ -307,6 +328,27 @@
               </tbody>
             </table>
           </div>
+
+          <!-- Pagination Controls -->
+          <div v-if="activeTenants?.links && activeTenants.links.length > 3" class="px-6 py-3.5 border-t border-pink-100 flex items-center justify-between text-xs">
+            <div class="text-[11px] text-slate-500">
+              Showing {{ activeTenants.from }} to {{ activeTenants.to }} of {{ activeTenants.total }} tenants
+            </div>
+            <div class="flex items-center space-x-1">
+              <Link
+                v-for="(link, i) in activeTenants.links"
+                :key="i"
+                :href="link.url || '#'"
+                :class="[
+                  link.active ? 'bg-pink-600 text-white font-bold' : 'bg-white text-slate-600 hover:bg-pink-50',
+                  !link.url ? 'opacity-40 cursor-not-allowed' : '',
+                  'px-2.5 py-1 rounded-lg border border-pink-100 text-xs transition-colors'
+                ]"
+              >
+                {{ formatPaginationLabel(link.label) }}
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -329,8 +371,8 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { ref, computed } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import TenantFormModal from '@/Components/TenantFormModal.vue';
 import TenantProfileDrawer from '@/Components/TenantProfileDrawer.vue';
@@ -343,12 +385,23 @@ import {
 } from 'lucide-vue-next';
 
 const props = defineProps({
-  activeTenants: Array,
+  activeTenants: [Object, Array],
   archivedTenants: Array,
   vacantRooms: Array,
   blocks: Array,
   filters: Object,
 });
+
+const activeTenantRows = computed(() => {
+  return Array.isArray(props.activeTenants) ? props.activeTenants : (props.activeTenants?.data || []);
+});
+
+function formatPaginationLabel(label) {
+  return String(label || '')
+    .replace(/&laquo;/g, '«')
+    .replace(/&raquo;/g, '»')
+    .replace(/<[^>]*>/g, '');
+}
 
 const activeTab = ref('active');
 const showFormModal = ref(false);

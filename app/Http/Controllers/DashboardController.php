@@ -10,63 +10,102 @@ use App\Services\BackupService;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
     public function index(Request $request, NotificationService $notificationService, BackupService $backupService): Response
     {
-        // Render Free Plan fallback: automatically run 3-day rent reminders once per day when Dashboard is opened
-        try {
-            $cacheKey = 'rent_reminders_ran_' . Carbon::today()->toDateString();
-            if (Cache::add($cacheKey, true, Carbon::now()->endOfDay())) {
-                $notificationService->sendThreeDayRentReminders();
-            }
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Dashboard daily rent reminder check skipped: ' . $e->getMessage());
-        }
+        // Non-blocking background triggers (executed AFTER HTTP response is sent — 0ms page load impact)
+        $todayKey = Carbon::today()->toDateString();
+        if (!Cache::has('rent_reminders_ran_' . $todayKey) || !Cache::has('daily_backup_sent_' . $todayKey)) {
+            defer(function () use ($notificationService, $backupService, $todayKey) {
+                try {
+                    if (Cache::add('rent_reminders_ran_' . $todayKey, true, Carbon::now()->endOfDay())) {
+                        $notificationService->sendThreeDayRentReminders();
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('Deferred daily rent reminder skipped: ' . $e->getMessage());
+                }
 
-        // Render Free Plan fallback: trigger daily Gmail backup once per day (deduplicated)
-        try {
-            $backupService->runDailyBackupIfDue();
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Dashboard daily backup check skipped: ' . $e->getMessage());
+                try {
+                    $backupService->runDailyBackupIfDue();
+                } catch (\Throwable $e) {
+                    Log::warning('Deferred daily backup skipped: ' . $e->getMessage());
+                }
+            });
         }
 
         $now = Carbon::now();
         $startOfMonth = $now->copy()->startOfMonth()->toDateString();
         $endOfMonth = $now->copy()->endOfMonth()->toDateString();
+        $twelveMonthsAgo = $now->copy()->subMonths(11)->startOfMonth()->toDateString();
 
-        // 1. KPI Cards
-        // Card 1: Total Revenue Collected This Month
-        $collectedThisMonth = (int) Payment::whereBetween('payment_date', [$startOfMonth, $endOfMonth])
-            ->sum('amount_received');
+        // Query 1: Single aggregated room status counts (replaces 4 separate COUNT queries)
+        $roomStats = DB::table('rooms')->selectRaw("
+            COUNT(*) AS total,
+            SUM(CASE WHEN status = 'occupied' THEN 1 ELSE 0 END) AS occupied,
+            SUM(CASE WHEN status = 'vacant' THEN 1 ELSE 0 END) AS vacant,
+            SUM(CASE WHEN status = 'maintenance' THEN 1 ELSE 0 END) AS maintenance
+        ")->first();
 
-        $receiptsThisMonth = Payment::whereBetween('payment_date', [$startOfMonth, $endOfMonth])->count();
-
-        // Card 2: Occupancy Snapshot
-        $totalRooms = Room::count();
-        $occupiedCount = Room::where('status', 'occupied')->count();
-        $vacantCount = Room::where('status', 'vacant')->count();
-        $maintenanceCount = Room::where('status', 'maintenance')->count();
-        $activeTenantsCount = Tenant::count();
+        $totalRooms = (int) ($roomStats->total ?? 0);
+        $occupiedCount = (int) ($roomStats->occupied ?? 0);
+        $vacantCount = (int) ($roomStats->vacant ?? 0);
+        $maintenanceCount = (int) ($roomStats->maintenance ?? 0);
         $occupancyRate = $totalRooms > 0 ? round(($occupiedCount / $totalRooms) * 100, 1) : 0;
 
-        // 2. Visualizations
-        // Donut Chart: Occupancy & Block Revenue Share
-        $block1 = Block::where('code', 'A')->orWhere('code', 'B1')->orWhere('name', 'Block A')->orWhere('id', 1)->first();
-        $block2 = Block::where('code', 'B')->orWhere('code', 'B2')->orWhere('name', 'Block B')->orWhere('id', 2)->first();
+        // Query 2: Single grouped 12-month payment aggregation (replaces 14 separate SUM/COUNT queries!)
+        $driver = DB::getDriverName();
+        $monthExpr = $driver === 'sqlite'
+            ? "strftime('%Y-%m', payment_date)"
+            : "DATE_FORMAT(payment_date, '%Y-%m')";
 
-        $block1Revenue = (int) Payment::whereHas('room', fn($q) => $q->where('block_id', $block1?->id))
-            ->whereBetween('payment_date', [$startOfMonth, $endOfMonth])
-            ->sum('amount_received');
+        $monthlyRows = DB::table('payments')
+            ->selectRaw("{$monthExpr} AS ym, SUM(amount_received) AS total_collected, COUNT(*) AS receipts_count")
+            ->where('payment_date', '>=', $twelveMonthsAgo)
+            ->groupByRaw($monthExpr)
+            ->get()
+            ->keyBy('ym');
 
-        $block2Revenue = (int) Payment::whereHas('room', fn($q) => $q->where('block_id', $block2?->id))
-            ->whereBetween('payment_date', [$startOfMonth, $endOfMonth])
-            ->sum('amount_received');
+        $currentYm = $now->format('Y-m');
+        $collectedThisMonth = (int) ($monthlyRows->get($currentYm)->total_collected ?? 0);
+        $receiptsThisMonth = (int) ($monthlyRows->get($currentYm)->receipts_count ?? 0);
+
+        $monthlyComparison = [];
+        for ($i = 11; $i >= 0; $i--) {
+            $monthDate = $now->copy()->subMonths($i);
+            $ym = $monthDate->format('Y-m');
+            $monthlyComparison[] = [
+                'month' => $monthDate->format('M Y'),
+                'collected' => (int) ($monthlyRows->get($ym)->total_collected ?? 0),
+            ];
+        }
+
+        // Query 3: Single joined block revenue aggregation for current month (replaces 4 separate queries)
+        $blockRevenueRows = DB::table('payments')
+            ->join('rooms', 'payments.room_id', '=', 'rooms.id')
+            ->join('blocks', 'rooms.block_id', '=', 'blocks.id')
+            ->selectRaw('blocks.code, blocks.name, SUM(payments.amount_received) AS total')
+            ->whereBetween('payments.payment_date', [$startOfMonth, $endOfMonth])
+            ->groupBy('blocks.id', 'blocks.code', 'blocks.name')
+            ->get();
+
+        $block1Revenue = 0;
+        $block2Revenue = 0;
+        foreach ($blockRevenueRows as $row) {
+            $code = strtoupper((string) ($row->code ?? ''));
+            $name = strtolower((string) ($row->name ?? ''));
+            if ($code === 'A' || $code === 'B1' || str_contains($name, 'block a')) {
+                $block1Revenue += (int) $row->total;
+            } else {
+                $block2Revenue += (int) $row->total;
+            }
+        }
 
         $donutChart = [
             'occupancy' => [
@@ -80,35 +119,27 @@ class DashboardController extends Controller
             ],
         ];
 
-        // 12-Month Collected Revenue Trend (Bar Chart)
-        $monthlyComparison = [];
-        for ($i = 11; $i >= 0; $i--) {
-            $monthDate = $now->copy()->subMonths($i);
-            $mStart = $monthDate->copy()->startOfMonth()->toDateString();
-            $mEnd = $monthDate->copy()->endOfMonth()->toDateString();
-            $monthLabel = $monthDate->format('M Y');
-
-            $actualCollected = (int) Payment::whereBetween('payment_date', [$mStart, $mEnd])
-                ->sum('amount_received');
-
-            $monthlyComparison[] = [
-                'month' => $monthLabel,
-                'collected' => $actualCollected,
-            ];
-        }
-
-        // 3. Imminent Due Date Watchlist (leases expiring within the next 7 days)
-        $sevenDaysAhead = $now->copy()->addDays(7)->toDateString();
-        $imminentTenants = Tenant::with(['room.block'])
-            ->where('rent_due_date', '<=', $sevenDaysAhead)
-            ->orderBy('rent_due_date', 'asc')
-            ->take(10)
-            ->get();
-
-        // 4. All Registered Tenants (permanent list so admin always sees all tenants on Dashboard)
-        $allTenants = Tenant::with(['room.block', 'payments'])
+        // Query 4 (+ eager-loaded rooms/blocks): Single lightweight tenant fetch (no payments relation needed here)
+        $allTenants = Tenant::select([
+                'id', 'room_id', 'full_name', 'whatsapp_number', 'avatar_path',
+                'rent_due_date', 'status', 'current_balance',
+            ])
+            ->with([
+                'room:id,block_id,room_number,floor_number,base_price,custom_price',
+                'room.block:id,name,code,default_monthly_price',
+            ])
             ->orderByDesc('id')
             ->get();
+
+        $activeTenantsCount = $allTenants->count();
+
+        // Derive Imminent Rent Due Watchlist in memory (0 extra SQL queries!)
+        $sevenDaysAhead = $now->copy()->addDays(7)->endOfDay();
+        $imminentTenants = $allTenants
+            ->filter(fn ($t) => $t->rent_due_date && Carbon::parse($t->rent_due_date)->lte($sevenDaysAhead))
+            ->sortBy('rent_due_date')
+            ->take(10)
+            ->values();
 
         return Inertia::render('Dashboard', [
             'kpis' => [
@@ -124,7 +155,7 @@ class DashboardController extends Controller
             'donutChart' => $donutChart,
             'monthlyComparison' => $monthlyComparison,
             'imminentTenants' => $imminentTenants,
-            'allTenants' => $allTenants,
+            'allTenants' => $allTenants->take(50)->values(),
         ]);
     }
 }

@@ -43,8 +43,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     gd \
     opcache
 
-# Use production php.ini
-RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+# Use production php.ini & enable OPcache for high-speed FrankenPHP execution
+RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && printf "opcache.enable=1\nopcache.memory_consumption=128\nopcache.interned_strings_buffer=16\nopcache.max_accelerated_files=20000\nopcache.validate_timestamps=0\nopcache.jit=1255\nopcache.jit_buffer_size=64M\n" > /usr/local/etc/php/conf.d/opcache.ini
 
 # Copy composer binary from vendor stage
 COPY --from=vendor /usr/bin/composer /usr/bin/composer

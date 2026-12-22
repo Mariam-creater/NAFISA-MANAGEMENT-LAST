@@ -42,12 +42,19 @@ class RoomController extends Controller
             }
         ])->orderBy('id')->get();
 
-        // Calculate summary stats
+        // Single aggregated query for room status counts (replaces 4 separate COUNT queries)
+        $agg = DB::table('rooms')->selectRaw("
+            COUNT(*) AS total,
+            SUM(CASE WHEN status = 'vacant' THEN 1 ELSE 0 END) AS vacant,
+            SUM(CASE WHEN status = 'occupied' THEN 1 ELSE 0 END) AS occupied,
+            SUM(CASE WHEN status = 'maintenance' THEN 1 ELSE 0 END) AS maintenance
+        ")->first();
+
         $stats = [
-            'total' => Room::count(),
-            'vacant' => Room::where('status', 'vacant')->count(),
-            'occupied' => Room::where('status', 'occupied')->count(),
-            'maintenance' => Room::where('status', 'maintenance')->count(),
+            'total' => (int) ($agg->total ?? 0),
+            'vacant' => (int) ($agg->vacant ?? 0),
+            'occupied' => (int) ($agg->occupied ?? 0),
+            'maintenance' => (int) ($agg->maintenance ?? 0),
         ];
 
         return Inertia::render('Rooms/Index', [

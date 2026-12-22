@@ -504,16 +504,25 @@
             </span>
           </div>
 
-          <!-- Primary Actions (WhatsApp + Open / Print PDF) -->
+          <!-- Primary Actions (Share PDF to WhatsApp + Open / Print PDF) -->
           <div class="space-y-2 pt-2">
+            <button
+              type="button"
+              @click="sharePdfToWhatsApp(issuedReceipt)"
+              :disabled="sharingPdf"
+              class="block w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all active:scale-95 text-center disabled:opacity-60"
+            >
+              {{ sharingPdf ? 'Preparing PDF...' : 'Share PDF to WhatsApp →' }}
+            </button>
+
             <a
               v-if="issuedReceipt.whatsapp_receipt_url || issuedReceipt.delivery_status?.whatsapp_url"
               :href="issuedReceipt.whatsapp_receipt_url || issuedReceipt.delivery_status?.whatsapp_url"
               target="_blank"
               rel="noopener noreferrer"
-              class="block w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all active:scale-95 text-center"
+              class="block w-full py-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold text-xs rounded-xl transition-all text-center"
             >
-              Send Receipt on WhatsApp &rarr;
+              Open Pre-Filled WhatsApp Link
             </a>
 
             <a
@@ -559,6 +568,7 @@ const issuedReceipt = ref(null);
 const paymentType = ref('full');
 const downloadOnly = ref(false);
 const autoOpenWhatsApp = ref(false);
+const sharingPdf = ref(false);
 
 const form = ref({
   tenant_id: '',
@@ -765,5 +775,39 @@ function submitPayment() {
 function closeAndReset() {
   issuedReceipt.value = null;
   emit('close');
+}
+
+async function sharePdfToWhatsApp(receipt) {
+  const waUrl = receipt?.whatsapp_receipt_url || receipt?.delivery_status?.whatsapp_url;
+  sharingPdf.value = true;
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      const resp = await fetch(`/payments/${receipt.id}/receipt`, { credentials: 'same-origin' });
+      if (resp.ok) {
+        const blob = await resp.blob();
+        const filename = `Cyclemat_Receipt_${receipt.receipt_serial_no}.pdf`;
+        const file = new File([blob], filename, { type: 'application/pdf' });
+        if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: `Cyclemat Hostel Receipt ${receipt.receipt_serial_no}`,
+            text: `Official Rent Receipt ${receipt.receipt_serial_no} — Cyclemat Hostel (Makerere Kikoni)`,
+          });
+          return;
+        }
+      }
+    }
+    if (waUrl) {
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    } else {
+      window.open(`/payments/${receipt.id}/receipt`, '_blank');
+    }
+  } catch (err) {
+    if (err?.name !== 'AbortError' && waUrl) {
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+  } finally {
+    sharingPdf.value = false;
+  }
 }
 </script>

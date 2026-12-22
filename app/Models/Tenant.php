@@ -139,11 +139,12 @@ class Tenant extends Model
                 if ($this->current_balance > 0) {
                     return (int) $this->current_balance;
                 }
-                $latest = $this->relationLoaded('payments')
-                    ? $this->payments->first()
-                    : $this->payments()->first();
-                if ($latest && $latest->balance_remaining > 0) {
-                    return (int) $latest->balance_remaining;
+                // Only inspect payments if already eager-loaded (prevents N+1 queries on listings!)
+                if ($this->relationLoaded('payments')) {
+                    $latest = $this->payments->first();
+                    if ($latest && $latest->balance_remaining > 0) {
+                        return (int) $latest->balance_remaining;
+                    }
                 }
                 return 0;
             }

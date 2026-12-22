@@ -27,8 +27,11 @@ class TenantController extends Controller
         $occupation = $request->input('occupation');
         $dueFilter = $request->input('due_status'); // 'overdue', 'due_soon', 'upcoming'
 
-        // All registered (non-deleted) tenants remain permanently visible until explicitly deleted
-        $activeQuery = Tenant::with(['room.block', 'payments']);
+        // All registered (non-deleted) tenants — lightweight eager loading (no heavy full payments list)
+        $activeQuery = Tenant::with([
+            'room:id,block_id,room_number,floor_number,base_price,custom_price,status',
+            'room.block:id,name,code,default_monthly_price',
+        ]);
 
         if ($search) {
             $activeQuery->where(function ($q) use ($search) {
@@ -50,28 +53,37 @@ class TenantController extends Controller
             $activeQuery->where('occupation', $occupation);
         }
 
-        $activeTenants = $activeQuery->orderByDesc('id')->get();
-
-        // Apply in-memory due filter if specified
-        if ($dueFilter) {
-            $activeTenants = $activeTenants->filter(fn ($t) => $t->due_status === $dueFilter)->values();
+        // Push due_status filter into SQL so pagination & queries stay fast
+        if ($dueFilter === 'overdue') {
+            $activeQuery->whereDate('rent_due_date', '<', Carbon::today()->toDateString());
+        } elseif ($dueFilter === 'due_soon') {
+            $activeQuery->whereBetween('rent_due_date', [
+                Carbon::today()->toDateString(),
+                Carbon::today()->addDays(3)->toDateString(),
+            ]);
+        } elseif ($dueFilter === 'upcoming') {
+            $activeQuery->whereDate('rent_due_date', '>', Carbon::today()->addDays(3)->toDateString());
         }
 
-        // Archived (soft-deleted) tenants for 1-Year Retention tab
+        $activeTenants = $activeQuery->orderByDesc('id')->paginate(25)->withQueryString();
+
+        // Archived (soft-deleted) tenants with lightweight payment count instead of loading all payment rows
         $archivedTenants = Tenant::onlyTrashed()
-            ->with(['payments'])
+            ->withCount('payments')
             ->orderByDesc('deleted_at')
+            ->limit(50)
             ->get();
 
-        // Vacant rooms available for assignment (grouped by block & floor)
-        $vacantRooms = Room::with('block')
+        // Vacant rooms available for assignment
+        $vacantRooms = Room::select(['id', 'block_id', 'floor_number', 'room_number', 'base_price', 'custom_price', 'status'])
+            ->with('block:id,name,code,default_monthly_price')
             ->where('status', 'vacant')
             ->orderBy('block_id')
             ->orderBy('floor_number')
             ->orderBy('room_number')
             ->get();
 
-        $blocks = Block::all();
+        $blocks = Block::select(['id', 'name', 'code', 'default_monthly_price'])->get();
 
         return Inertia::render('Tenants/Index', [
             'activeTenants' => $activeTenants,
