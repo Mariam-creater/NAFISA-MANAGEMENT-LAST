@@ -8,6 +8,21 @@
     root * /app/public
     encode zstd gzip
 
+    # Block direct web access to hidden dotfiles, backups, SQLite, or config files
+    @blocked {
+        path /.env* /.git* /.ht* /*.sqlite* /*.sql /composer.* /package*.json /phpunit.xml
+    }
+    respond @blocked 404
+
+    header {
+        -Server
+        -X-Powered-By
+        X-Frame-Options "SAMEORIGIN"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+    }
+
     php_server {
         resolve_root_symlink
     }

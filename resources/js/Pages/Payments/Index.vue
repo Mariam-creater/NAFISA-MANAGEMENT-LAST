@@ -212,17 +212,18 @@
             Showing {{ payments.from }} to {{ payments.to }} of {{ payments.total }} entries
           </div>
           <div class="flex items-center space-x-1">
-            <Link
-              v-for="(link, i) in payments.links"
-              :key="i"
-              :href="link.url || '#'"
-              :class="[
-                link.active ? 'bg-pink-600 text-white font-bold' : 'bg-white text-slate-600 hover:bg-pink-50',
-                !link.url ? 'opacity-40 cursor-not-allowed' : '',
-                'px-2.5 py-1 rounded-lg border border-pink-100 text-xs transition-colors'
-              ]"
-              v-html="link.label"
-            />
+              <Link
+                v-for="(link, i) in payments.links"
+                :key="i"
+                :href="link.url || '#'"
+                :class="[
+                  link.active ? 'bg-pink-600 text-white font-bold' : 'bg-white text-slate-600 hover:bg-pink-50',
+                  !link.url ? 'opacity-40 cursor-not-allowed' : '',
+                  'px-2.5 py-1 rounded-lg border border-pink-100 text-xs transition-colors'
+                ]"
+              >
+                {{ formatPaginationLabel(link.label) }}
+              </Link>
           </div>
         </div>
       </div>
@@ -286,5 +287,12 @@ function formatMethod(method) {
 
 function resendReceipt(payment) {
   router.post(`/payments/${payment.id}/resend`);
+}
+
+function formatPaginationLabel(label) {
+  return String(label || '')
+    .replace(/&laquo;/g, '«')
+    .replace(/&raquo;/g, '»')
+    .replace(/<[^>]*>/g, '');
 }
 </script>

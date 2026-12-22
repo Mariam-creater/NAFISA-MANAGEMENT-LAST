@@ -9,10 +9,10 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\BackupController;
 
-// Auth Routes (public)
+// Auth Routes (public, brute-force rate limited)
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login')->middleware('guest');
-Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::post('/login', [AuthController::class, 'login'])->name('login.submit')->middleware('throttle:5,1');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
 // Secure HTTP Cron Endpoint for Render Free Plan (external cron services like cron-job.org)
 Route::get('/cron/rent-reminders', function (\Illuminate\Http\Request $request, \App\Services\NotificationService $notificationService) {
@@ -29,12 +29,12 @@ Route::get('/cron/rent-reminders', function (\Illuminate\Http\Request $request, 
         'status' => 'ok',
         'summary' => $summary,
     ]);
-})->name('cron.rent-reminders');
+})->name('cron.rent-reminders')->middleware('throttle:10,1');
 
 // Public Signed PDF Receipt Download (accessible by tenant via WhatsApp link without login)
 Route::get('/receipts/public/{payment}/pdf', [PaymentController::class, 'publicDownloadReceipt'])
     ->name('receipts.pdf.public')
-    ->middleware('signed');
+    ->middleware(['signed', 'throttle:30,1']);
 
 // Protected Routes (require auth)
 Route::middleware('auth')->group(function () {
@@ -51,7 +51,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('/{tenant}', [TenantController::class, 'destroy'])->name('destroy');
         Route::post('/{id}/restore', [TenantController::class, 'restore'])->name('restore');
         Route::delete('/{id}/force', [TenantController::class, 'forceDelete'])->name('forceDelete');
-        Route::post('/{tenant}/remind', [TenantController::class, 'sendReminder'])->name('remind');
+        Route::post('/{tenant}/remind', [TenantController::class, 'sendReminder'])->name('remind')->middleware('throttle:20,1');
         Route::get('/{id}/dossier', [TenantController::class, 'dossier'])->name('dossier');
     });
 
@@ -69,8 +69,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [PaymentController::class, 'index'])->name('index');
         Route::post('/', [PaymentController::class, 'store'])->name('store');
         Route::get('/{payment}/receipt', [PaymentController::class, 'downloadReceipt'])->name('receipt');
-        Route::post('/{payment}/resend', [PaymentController::class, 'resend'])->name('resend');
-        Route::post('/{payment}/resend/{channel}', [PaymentController::class, 'resendChannel'])->name('resend.channel');
+        Route::post('/{payment}/resend', [PaymentController::class, 'resend'])->name('resend')->middleware('throttle:20,1');
+        Route::post('/{payment}/resend/{channel}', [PaymentController::class, 'resendChannel'])->name('resend.channel')->middleware('throttle:20,1');
     });
 
     // Financial Reports & One-Click Exports
@@ -81,13 +81,13 @@ Route::middleware('auth')->group(function () {
     });
 
     // Manual Cloud Backup Trigger (Direct route & Settings route)
-    Route::post('/backup/trigger', [BackupController::class, 'triggerManualBackup'])->name('backup.trigger');
+    Route::post('/backup/trigger', [BackupController::class, 'triggerManualBackup'])->name('backup.trigger')->middleware('throttle:6,1');
 
     // Settings & Local Runtime Backup / Restore
     Route::prefix('settings')->name('settings.')->group(function () {
         Route::get('/', [BackupController::class, 'index'])->name('index');
-        Route::post('/backup/trigger', [BackupController::class, 'triggerManualBackup'])->name('backup.trigger.alias');
-        Route::post('/backup/restore', [BackupController::class, 'restore'])->name('backup.restore');
+        Route::post('/backup/trigger', [BackupController::class, 'triggerManualBackup'])->name('backup.trigger.alias')->middleware('throttle:6,1');
+        Route::post('/backup/restore', [BackupController::class, 'restore'])->name('backup.restore')->middleware('throttle:4,1');
     });
 
     Route::get('/backups/download/{filename}', [BackupController::class, 'download'])->name('backups.download');
